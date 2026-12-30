@@ -1,0 +1,6 @@
+{
+  "name": "VistaTV",
+  "description": "Apple-inspired Live TV streaming app with M3U manifest parsing, offline channel caching, interactive TV guide, favorites, custom gesture player, and Picture-in-Picture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,2823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vista TV — Discover &amp; Watch (iOS-Inspired)</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & RESET
+       Pure AMOLED black canvas (#000000), borderless matte charcoal surfaces,
+       dynamic top radial glow, and Apple/iOS system font stack.
+       ===================================================================== */
+    :root {
+      --bg: #000000;
+      --surface: #141416;
+      --surface-elevated: #1c1c1e;
+      --surface-hover: #26262a;
+      --text: #ffffff;
+      --text-secondary: #98989f;
+      --text-dim: #6e6e73;
+      --accent: #0a84ff;
+      --accent-soft: rgba(10, 132, 255, 0.16);
+      --gold: #ffd60a;
+      --green: #30d158;
+      --top-glow: rgba(10, 132, 255, 0.24);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background: #060608;
+      color: var(--text);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 12px;
+      background-image: radial-gradient(circle at 50% 0%, rgba(10, 132, 255, 0.12), transparent 55%);
+    }
+
+    /* Mobile Frame */
+    .phone-frame {
+      position: relative;
+      width: 100%;
+      max-width: 412px;
+      height: 856px;
+      max-height: calc(100vh - 32px);
+      background: var(--bg);
+      border-radius: 46px;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.9), 0 0 0 6px #1b1b1f;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (max-width: 460px) {
+      body {
+        padding: 0;
+        background: #000000;
+      }
+      .phone-frame {
+        max-width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+
+    /* Dynamic Theme-Aware Top Radial Ambient Glow */
+    .ambient-glow {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 290px;
+      background: radial-gradient(ellipse 110% 90% at 50% -12%, var(--top-glow) 0%, rgba(0, 0, 0, 0) 74%);
+      pointer-events: none;
+      z-index: 0;
+      transition: background 0.45s ease;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      position: relative;
+      z-index: 10;
+      flex-shrink: 0;
+      height: 36px;
+      padding: 10px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .dynamic-island {
+      width: 96px;
+      height: 22px;
+      background: #09090b;
+      border-radius: 999px;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .battery {
+      width: 22px;
+      height: 11px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 1.5px;
+      display: flex;
+      align-items: center;
+    }
+
+    .battery-fill {
+      width: 82%;
+      height: 100%;
+      background: #ffffff;
+      border-radius: 1.5px;
+    }
+
+    /* Main Scrollable Area */
+    .app-scroll {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-bottom: 116px;
+      scrollbar-width: none;
+    }
+
+    .app-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Header */
+    .header-area {
+      padding: 10px 16px 8px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .page-title-btn {
+      border: none;
+      background: transparent;
+      padding: 0;
+      font-family: var(--font);
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.16s ease;
+      text-align: left;
+    }
+
+    .page-title-btn:active {
+      transform: scale(0.95);
+      opacity: 0.8;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .profile-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0a84ff 0%, #5e5ce6 100%);
+      color: #ffffff;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+
+    .profile-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 50%;
+      background: var(--surface-elevated);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+      background: var(--surface-hover);
+    }
+
+    .icon-btn.active {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    .roulette-pill {
+      height: 36px;
+      padding: 0 13px;
+      border: none;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .roulette-pill:active {
+      transform: scale(0.94);
+      background: var(--surface-hover);
+    }
+
+    /* Expandable Inline Search Bar */
+    .search-expand {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      margin-top: 0;
+      transition: grid-template-rows 0.24s ease, opacity 0.2s ease, margin-top 0.24s ease;
+    }
+
+    .search-expand.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-top: 12px;
+    }
+
+    .search-inner {
+      overflow: hidden;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 38px 0 38px;
+      border: none;
+      border-radius: 13px;
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 9px;
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 50%;
+      background: #3a3a3f;
+      color: #ffffff;
+      font-size: 13px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .search-clear.visible {
+      display: flex;
+    }
+
+    /* Single-Row Filter Strips */
+    .filter-strip-top {
+      padding: 6px 16px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-strip-bottom {
+      padding: 0 16px 18px;
+    }
+
+    .filter-row-three {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      margin-left: 2px;
+    }
+
+    .scroll-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .scroll-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-pill {
+      flex-shrink: 0;
+      height: 33px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 999px;
+      background: var(--surface);
+      color: #d1d1d6;
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease, color 0.18s ease;
+    }
+
+    .tab-pill:active {
+      transform: scale(0.95);
+    }
+
+    .tab-pill.active {
+      background: #ffffff;
+      color: #000000;
+      font-weight: 700;
+    }
+
+    .drop-pill {
+      flex-shrink: 0;
+      height: 32px;
+      padding: 0 13px;
+      border: none;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      color: #e5e5ea;
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease, color 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .drop-pill:active {
+      transform: scale(0.95);
+    }
+
+    .drop-pill.active-filter {
+      background: var(--accent-soft);
+      color: #5eb0ff;
+    }
+
+    /* Section Headers */
+    .section {
+      margin-bottom: 20px;
+    }
+
+    .section-head {
+      padding: 0 16px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .section-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-dim);
+    }
+
+    /* =====================================================================
+       SAGAS & UNIVERSES SPOTLIGHT STAGE (~292px tall)
+       ===================================================================== */
+    .saga-stage-wrap {
+      padding: 0 16px;
+    }
+
+    .saga-stage {
+      position: relative;
+      height: 292px;
+      border-radius: 26px;
+      background: var(--surface);
+      overflow: hidden;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.4s ease;
+    }
+
+    .saga-stage:active {
+      transform: scale(0.985);
+    }
+
+    .saga-stage-glow {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 82% 28%, rgba(255, 255, 255, 0.12), transparent 52%),
+        linear-gradient(155deg, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.65) 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .saga-stage-top {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .saga-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.38);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .order-toggle-btn {
+      position: relative;
+      z-index: 4;
+      padding: 6px 11px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.44);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #ffffff;
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .order-toggle-btn:active {
+      transform: scale(0.94);
+      background: rgba(0, 0, 0, 0.65);
+    }
+
+    .saga-stage-mid {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex: 1;
+      padding-top: 8px;
+      padding-bottom: 12px;
+    }
+
+    .saga-info {
+      flex: 1;
+      min-width: 0;
+      padding-right: 4px;
+    }
+
+    .saga-hero-title {
+      font-size: 29px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.02;
+      color: #ffffff;
+    }
+
+    .saga-tagline {
+      margin-top: 6px;
+      font-size: 12.5px;
+      line-height: 1.38;
+      color: rgba(255, 255, 255, 0.78);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Fanned 3-Poster Layered Mini-Deck */
+    .fanned-deck {
+      position: relative;
+      width: 138px;
+      height: 146px;
+      flex-shrink: 0;
+      margin-right: -4px;
+    }
+
+    .deck-card {
+      position: absolute;
+      width: 82px;
+      height: 122px;
+      border-radius: 12px;
+      overflow: hidden;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .deck-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.82) 100%);
+      z-index: 0;
+    }
+
+    .deck-card span {
+      position: relative;
+      z-index: 1;
+      font-size: 9.5px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: #ffffff;
+    }
+
+    .deck-card.back-left {
+      left: 0;
+      bottom: 6px;
+      transform: rotate(-11deg) scale(0.88);
+      opacity: 0.78;
+      z-index: 1;
+    }
+
+    .deck-card.back-right {
+      right: 2px;
+      bottom: 4px;
+      transform: rotate(10deg) scale(0.9);
+      opacity: 0.84;
+      z-index: 2;
+    }
+
+    .deck-card.front {
+      left: 28px;
+      bottom: 12px;
+      transform: rotate(-1deg) scale(1);
+      z-index: 3;
+    }
+
+    .saga-stage:active .deck-card.back-left {
+      transform: rotate(-15deg) translateX(-4px) scale(0.88);
+    }
+
+    .saga-stage:active .deck-card.back-right {
+      transform: rotate(14deg) translateX(4px) scale(0.9);
+    }
+
+    /* Bottom Progress & Open Saga CTA */
+    .saga-stage-bottom {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .saga-progress-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .saga-progress-bar {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+    }
+
+    .saga-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: #ffffff;
+      transition: width 0.35s ease;
+    }
+
+    .saga-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .saga-order-note {
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.68);
+    }
+
+    .open-saga-btn {
+      height: 32px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #000000;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.14s ease;
+    }
+
+    .open-saga-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Universe Switcher Pills Directly Beneath Stage */
+    .universe-pills {
+      display: flex;
+      gap: 8px;
+      padding: 10px 16px 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .universe-pills::-webkit-scrollbar {
+      display: none;
+    }
+
+    .universe-pill {
+      flex-shrink: 0;
+      height: 32px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 999px;
+      background: var(--surface);
+      color: #b8b8c0;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Universe Pagination Dots Directly Beneath Stage */
+    .saga-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 16px 0;
+    }
+
+    .saga-dot {
+      width: 7px;
+      height: 7px;
+      padding: 0;
+      border: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+      cursor: pointer;
+      transition: width 0.24s ease, background 0.24s ease;
+    }
+
+    .saga-dot.active {
+      width: 22px;
+      background: #ffffff;
+    }
+
+    /* Visual Themes Horizontal Strip */
+    .themes-rail {
+      display: flex;
+      gap: 10px;
+      padding: 0 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .themes-rail::-webkit-scrollbar {
+      display: none;
+    }
+
+    .theme-card {
+      position: relative;
+      flex: 0 0 164px;
+      height: 86px;
+      border: none;
+      border-radius: 16px;
+      overflow: hidden;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .theme-card:active {
+      transform: scale(0.96);
+    }
+
+    .theme-card.selected {
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+    }
+
+    .theme-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.78) 100%);
+      z-index: 1;
+    }
+
+    .theme-label {
+      position: relative;
+      z-index: 2;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .theme-count {
+      position: relative;
+      z-index: 2;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.72);
+      margin-top: 2px;
+    }
+
+    /* Tight 3-Column Poster Grid */
+    .poster-grid {
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 13px 9px;
+    }
+
+    .poster-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      text-align: left;
+      color: var(--text);
+      font-family: var(--font);
+    }
+
+    .poster-item:active .poster-art {
+      transform: scale(0.96);
+    }
+
+    .poster-art {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: 12px;
+      overflow: hidden;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      transition: transform 0.16s ease;
+    }
+
+    .poster-art-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0.86) 100%);
+      z-index: 1;
+    }
+
+    .poster-watermark {
+      position: absolute;
+      top: 16px;
+      left: 6px;
+      right: 6px;
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 0.9;
+      letter-spacing: -0.04em;
+      color: rgba(255, 255, 255, 0.16);
+      word-break: break-word;
+      z-index: 0;
+    }
+
+    .poster-type-tag {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      z-index: 2;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #ffffff;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .watched-toggle {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 3;
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: rgba(255, 255, 255, 0.65);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease, color 0.18s ease;
+    }
+
+    .watched-toggle:active {
+      transform: scale(0.86);
+    }
+
+    .watched-toggle.watched {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    .poster-art-title {
+      position: relative;
+      z-index: 2;
+      font-size: 12.5px;
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+    }
+
+    .poster-meta {
+      padding: 0 1px;
+    }
+
+    .poster-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    .poster-sub {
+      margin-top: 2px;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .star-amber {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      padding: 46px 16px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    .empty-state h3 {
+      font-size: 16px;
+      color: #ffffff;
+      margin-bottom: 5px;
+    }
+
+    .empty-state p {
+      font-size: 13px;
+    }
+
+    /* Floating Frosted-Glass Bottom Navigation Dock */
+    .dock-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 16px;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .floating-dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 999px;
+      background: rgba(24, 24, 28, 0.78);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    .dock-btn {
+      height: 44px;
+      min-width: 48px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: #98989f;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+
+    .dock-btn.active {
+      background: #ffffff;
+      color: #000000;
+      padding: 0 18px;
+    }
+
+    /* =====================================================================
+       OVERLAY & BOTTOM SHEET SYSTEM
+       ===================================================================== */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+
+    .overlay.open {
+      pointer-events: auto;
+      opacity: 1;
+    }
+
+    .overlay-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .sheet-panel {
+      position: relative;
+      z-index: 2;
+      background: var(--surface);
+      border-radius: 28px 28px 0 0;
+      transform: translateY(100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      max-height: 86%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .overlay.open .sheet-panel {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+      margin: 10px auto 6px;
+      flex-shrink: 0;
+    }
+
+    .sheet-header {
+      padding: 6px 18px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sheet-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .sheet-done {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sheet-body {
+      padding: 4px 16px 28px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .sheet-body::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Filter Picker Sheet */
+    .picker-group {
+      background: var(--surface-elevated);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .picker-item {
+      width: 100%;
+      padding: 14px 16px;
+      border: none;
+      background: transparent;
+      color: #e5e5ea;
+      font-family: var(--font);
+      font-size: 15.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .picker-item + .picker-item {
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .picker-item.selected {
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .check-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      color: var(--accent);
+    }
+
+    /* Quick Peek / Details Sheet */
+    .detail-hero {
+      position: relative;
+      height: 170px;
+      border-radius: 20px;
+      overflow: hidden;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      margin-bottom: 14px;
+    }
+
+    .detail-hero-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.88) 100%);
+      z-index: 1;
+    }
+
+    .detail-hero-title {
+      position: relative;
+      z-index: 2;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .detail-meta-row {
+      position: relative;
+      z-index: 2;
+      margin-top: 5px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .detail-synopsis {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #d1d1d6;
+      margin-bottom: 18px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 14px;
+      background: #ffffff;
+      color: #000000;
+      font-family: var(--font);
+      font-size: 15.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .detail-actions {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      height: 44px;
+      border: none;
+      border-radius: 14px;
+      background: var(--surface-elevated);
+      color: #ffffff;
+      font-family: var(--font);
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease, color 0.18s ease;
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.96);
+    }
+
+    .btn-secondary.active {
+      background: var(--accent-soft);
+      color: #5eb0ff;
+    }
+
+    /* Saga Sheet List */
+    .saga-sheet-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .saga-list {
+      background: var(--surface-elevated);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .saga-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .saga-row:active {
+      background: var(--surface-hover);
+    }
+
+    .saga-row + .saga-row {
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .saga-row-num {
+      width: 24px;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-dim);
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .saga-row-thumb {
+      width: 40px;
+      height: 56px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .saga-row-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .saga-row-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .saga-row-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .saga-check-btn {
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.55);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.14s ease;
+    }
+
+    .saga-check-btn:active {
+      transform: scale(0.88);
+    }
+
+    .saga-check-btn.watched {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    /* Advanced Filter & Addon Sheet */
+    .filter-section-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 14px 0 8px;
+    }
+
+    .filter-section-label:first-child {
+      margin-top: 2px;
+    }
+
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .filter-chip {
+      height: 32px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 999px;
+      background: var(--surface-elevated);
+      color: #d1d1d6;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease, color 0.18s ease;
+    }
+
+    .filter-chip:active {
+      transform: scale(0.95);
+    }
+
+    .filter-chip.active {
+      background: #ffffff;
+      color: #000000;
+      font-weight: 700;
+    }
+
+    .filter-select-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .filter-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .filter-field label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .filter-select {
+      width: 100%;
+      height: 38px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 12px;
+      background: var(--surface-elevated);
+      color: #ffffff;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      appearance: none;
+      cursor: pointer;
+    }
+
+    /* Roulette Sheet */
+    .roulette-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 12px 0 8px;
+    }
+
+    .roulette-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .roulette-result {
+      margin-top: 16px;
+      background: var(--surface-elevated);
+      border-radius: 18px;
+      padding: 14px;
+      display: none;
+    }
+
+    .roulette-result.visible {
+      display: block;
+      animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Toast */
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 52px;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(28, 28, 32, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: #ffffff;
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      z-index: 120;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <!-- Dynamic Theme-Aware Top Radial Ambient Glow -->
+    <div id="ambientGlow" class="ambient-glow"></div>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span>6:33</span>
+      <div class="dynamic-island"></div>
+      <div class="status-icons">
+        <span>5G</span>
+        <div class="battery"><div class="battery-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- Main Scrollable Feed -->
+    <div class="app-scroll">
+      <!-- 1. Top Header (Tap-to-cycle title, Search & Profile) -->
+      <header class="header-area">
+        <div class="title-row">
+          <button id="titleCycleBtn" class="page-title-btn" type="button" aria-label="Cycle section">Watch</button>
+          <div class="header-actions">
+            <button id="searchToggleBtn" class="icon-btn" type="button" aria-label="Search">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </button>
+            <button id="profileBtn" class="profile-btn" type="button" aria-label="Profile">V</button>
+          </div>
+        </div>
+
+        <!-- Inline Expandable Search Bar -->
+        <div id="searchExpand" class="search-expand">
+          <div class="search-inner">
+            <div class="search-box">
+              <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input id="searchInput" class="search-input" type="text" placeholder="Search movies, shows, anime..." />
+              <button id="searchClearBtn" class="search-clear" type="button" aria-label="Clear search">×</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 2. Above the Saga Hero (ONE clean row: What to watch? + All) -->
+      <div class="filter-strip-top">
+        <button id="rouletteOpenBtn" class="roulette-pill" type="button">
+          <span>🎲</span>
+          <span>What to watch?</span>
+        </button>
+        <button id="allResetBtn" class="tab-pill active" type="button">All</button>
+      </div>
+
+      <!-- 3. Sagas & Universes Spotlight Stage (Swipeable & Auto-Scrolling) -->
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title">Sagas &amp; Universes</h2>
+          <span class="section-sub">Spotlight</span>
+        </div>
+        <div class="saga-stage-wrap">
+          <div id="sagaStage" class="saga-stage">
+            <div class="saga-stage-glow"></div>
+            <div class="saga-stage-top">
+              <span id="stageKicker" class="saga-kicker">Universe · 5 Titles</span>
+              <button id="stageOrderBtn" class="order-toggle-btn" type="button">Order: Chrono ⇄</button>
+            </div>
+            <div class="saga-stage-mid">
+              <div class="saga-info">
+                <div id="stageTitle" class="saga-hero-title">Avengers</div>
+                <p id="stageTagline" class="saga-tagline">Follow Earth's mightiest heroes from first assembly to Doomsday.</p>
+              </div>
+              <div id="fannedDeck" class="fanned-deck"></div>
+            </div>
+            <div class="saga-stage-bottom">
+              <div class="saga-progress-row">
+                <span id="stageProgressText">2 / 5 Watched</span>
+                <span id="stageProgressPct">40%</span>
+              </div>
+              <div class="saga-progress-bar">
+                <div id="stageProgressFill" class="saga-progress-fill" style="width:40%;"></div>
+              </div>
+              <div class="saga-footer-row">
+                <span id="stageOrderNote" class="saga-order-note">Chronological timeline</span>
+                <button id="openSagaBtn" class="open-saga-btn" type="button">Open Saga</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="sagaDots" class="saga-dots" aria-label="Saga pagination"></div>
+      </section>
+
+      <!-- 4. Below the Saga Hero (ONE clean row of exactly THREE buttons) -->
+      <div class="filter-strip-bottom">
+        <div class="filter-row-three">
+          <button id="sortDropBtn" class="drop-pill" type="button">
+            <span id="sortLabel">Trending</span>
+            <span>▾</span>
+          </button>
+          <button id="genreDropBtn" class="drop-pill" type="button">
+            <span id="genreLabel">All Genres</span>
+            <span>▾</span>
+          </button>
+          <button id="filtersBtn" class="drop-pill" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="7" y1="12" x2="17" y2="12" />
+              <line x1="10" y1="18" x2="14" y2="18" />
+            </svg>
+            <span>Filters</span>
+            <span id="filterBadge" class="filter-badge" style="display:none;">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 5. Visual Themes Horizontal Strip -->
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title">Themes</h2>
+          <span class="section-sub">Tap to filter</span>
+        </div>
+        <div id="themesRail" class="themes-rail"></div>
+      </section>
+
+      <!-- 6. Tight 3-Column Poster Grid -->
+      <section class="section">
+        <div class="section-head">
+          <h2 id="gridHeading" class="section-title">Trending</h2>
+          <span id="gridCount" class="section-sub">12 titles</span>
+        </div>
+        <div id="posterGrid" class="poster-grid"></div>
+      </section>
+    </div>
+
+    <!-- 7. Floating Frosted-Glass Bottom Navigation Dock -->
+    <div class="dock-wrap">
+      <nav class="floating-dock" aria-label="Primary navigation">
+        <button class="dock-btn" type="button" data-nav="Home" aria-label="Home">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+          </svg>
+        </button>
+        <button class="dock-btn active" type="button" data-nav="Watch">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="6 4 20 12 6 20 6 4" />
+          </svg>
+          <span>Watch</span>
+        </button>
+        <button class="dock-btn" type="button" data-nav="Live TV" aria-label="Live TV">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="2.5" />
+            <polyline points="8 2 12 6 16 2" />
+          </svg>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <!-- 8a. Filter Picker Bottom Sheet (Sort / Genres) -->
+    <div id="pickerOverlay" class="overlay" aria-hidden="true">
+      <div class="overlay-backdrop" id="pickerBackdrop"></div>
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <h2 id="pickerTitle" class="sheet-title">Sort By</h2>
+          <button id="pickerDoneBtn" class="sheet-done" type="button">Done</button>
+        </div>
+        <div class="sheet-body">
+          <div id="pickerGroup" class="picker-group"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8b. Interactive Saga Collection Bottom Sheet -->
+    <div id="sagaOverlay" class="overlay" aria-hidden="true">
+      <div class="overlay-backdrop" id="sagaBackdrop"></div>
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <div>
+            <h2 id="sagaSheetTitle" class="sheet-title">Avengers Saga</h2>
+            <div id="sagaSheetProgress" style="font-size:12px;color:#98989f;margin-top:2px;"></div>
+          </div>
+          <button id="sagaCloseBtn" class="sheet-done" type="button">Done</button>
+        </div>
+        <div class="sheet-body">
+          <div class="saga-sheet-controls">
+            <span style="font-size:12px;font-weight:600;color:#98989f;">Tap checkmarks to update progress</span>
+            <button id="sagaSheetOrderBtn" class="order-toggle-btn" type="button" style="background:#26262a;">Order: Chrono ⇄</button>
+          </div>
+          <div id="sagaSheetList" class="saga-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8c. Title Details / Quick Peek Bottom Sheet -->
+    <div id="detailOverlay" class="overlay" aria-hidden="true">
+      <div class="overlay-backdrop" id="detailBackdrop"></div>
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <h2 id="detailHeaderType" class="sheet-title">Movies</h2>
+          <button id="detailCloseBtn" class="sheet-done" type="button">Close</button>
+        </div>
+        <div class="sheet-body">
+          <div id="detailHero" class="detail-hero">
+            <div class="detail-hero-scrim"></div>
+            <div id="detailHeroTitle" class="detail-hero-title"></div>
+            <div id="detailMetaRow" class="detail-meta-row"></div>
+          </div>
+          <p id="detailSynopsis" class="detail-synopsis"></p>
+          <button id="detailPlayBtn" class="btn-primary" type="button">
+            <span>▶</span>
+            <span>Play Now</span>
+          </button>
+          <div class="detail-actions">
+            <button id="detailLibraryBtn" class="btn-secondary" type="button">＋ Add to Library</button>
+            <button id="detailWatchedBtn" class="btn-secondary" type="button">○ Mark Watched</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8d. Interactive "What to watch?" Mood & Runtime Roulette Sheet -->
+    <div id="rouletteOverlay" class="overlay" aria-hidden="true">
+      <div class="overlay-backdrop" id="rouletteBackdrop"></div>
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <h2 class="sheet-title">What to watch?</h2>
+          <button id="rouletteCloseBtn" class="sheet-done" type="button">Done</button>
+        </div>
+        <div class="sheet-body">
+          <div class="roulette-label">Pick a Mood</div>
+          <div id="moodChips" class="roulette-chips"></div>
+
+          <div class="roulette-label">Max Runtime</div>
+          <div id="runtimeChips" class="roulette-chips"></div>
+
+          <button id="spinBtn" class="btn-primary" type="button" style="margin-top:18px;">
+            <span>🎲</span>
+            <span>Spin Recommendation</span>
+          </button>
+
+          <div id="rouletteResult" class="roulette-result">
+            <div style="display:flex;gap:12px;align-items:center;">
+              <div id="rrThumb" style="width:62px;height:90px;border-radius:10px;flex-shrink:0;"></div>
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:10.5px;font-weight:700;color:#5eb0ff;text-transform:uppercase;letter-spacing:0.05em;">Tonight's Pick</div>
+                <div id="rrTitle" style="font-size:18px;font-weight:800;margin-top:2px;"></div>
+                <div id="rrMeta" style="font-size:12px;color:#98989f;margin-top:3px;"></div>
+              </div>
+            </div>
+            <div class="detail-actions" style="margin-top:14px;">
+              <button id="rrPlayBtn" class="btn-primary" type="button" style="height:42px;font-size:13.5px;">▶ Play</button>
+              <button id="rrSpinAgainBtn" class="btn-secondary" type="button" style="height:42px;">↻ Spin Again</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8e. Comprehensive Filter & Addon Catalog Bottom Sheet -->
+    <div id="filtersOverlay" class="overlay" aria-hidden="true">
+      <div class="overlay-backdrop" id="filtersBackdrop"></div>
+      <div class="sheet-panel">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <h2 class="sheet-title">Filters &amp; Addons</h2>
+          <div style="display:flex;align-items:center;gap:14px;">
+            <button id="filtersResetBtn" class="sheet-done" type="button" style="color:#ff453a;">Reset</button>
+            <button id="filtersDoneBtn" class="sheet-done" type="button">Done</button>
+          </div>
+        </div>
+        <div class="sheet-body">
+          <div class="filter-section-label">Addon Catalog Source</div>
+          <div id="addonChips" class="filter-chips"></div>
+
+          <div class="filter-section-label">Sort Order</div>
+          <div id="advSortChips" class="filter-chips"></div>
+
+          <div class="filter-section-label">Release &amp; Region</div>
+          <div class="filter-select-grid">
+            <div class="filter-field">
+              <label for="decadeSelect">Decade</label>
+              <select id="decadeSelect" class="filter-select"></select>
+            </div>
+            <div class="filter-field">
+              <label for="yearSelect">Year</label>
+              <select id="yearSelect" class="filter-select"></select>
+            </div>
+            <div class="filter-field">
+              <label for="regionSelect">Region</label>
+              <select id="regionSelect" class="filter-select"></select>
+            </div>
+            <div class="filter-field">
+              <label for="ratingSelect">Min Rating</label>
+              <select id="ratingSelect" class="filter-select"></select>
+            </div>
+          </div>
+
+          <div class="filter-section-label">Runtime</div>
+          <div id="advRuntimeChips" class="filter-chips"></div>
+
+          <div class="filter-section-label">Watched State</div>
+          <div id="watchedStateChips" class="filter-chips"></div>
+
+          <button id="filtersApplyBtn" class="btn-primary" type="button" style="margin-top:20px;">Apply Filters</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const TITLES = [
+        {
+          id: 'dune3',
+          title: 'Dune: Part Three',
+          type: 'Movies',
+          genre: 'Sci-Fi',
+          mood: 'Sci-Fi',
+          year: 2026,
+          decade: '2020s',
+          region: 'US',
+          addons: ['TMDB Core', 'Cinemeta', 'Nuvio Catalog Addon'],
+          runtime: 168,
+          rating: 9.1,
+          watched: false,
+          library: true,
+          trendingRank: 1,
+          popularRank: 1,
+          gradient: 'linear-gradient(155deg, #c97b32 0%, #6d3a15 55%, #1c1008 100%)',
+          synopsis: 'Paul Atreides confronts the consequences of his holy war as ancient conspiracies threaten the fragile balance of the Imperium.'
+        },
+        {
+          id: 'avengers-dd',
+          title: 'Avengers: Doomsday',
+          type: 'Movies',
+          genre: 'Action & Adventure',
+          mood: 'Action',
+          year: 2026,
+          decade: '2020s',
+          region: 'US',
+          addons: ['TMDB Core', 'Cinemeta', 'Nuvio Catalog Addon'],
+          runtime: 152,
+          rating: 8.8,
+          watched: true,
+          library: true,
+          trendingRank: 2,
+          popularRank: 2,
+          gradient: 'linear-gradient(155deg, #1f5c3a 0%, #0e2e1d 55%, #07120c 100%)',
+          synopsis: 'Earth’s mightiest heroes reunite across fracturing realities to stop a brilliant armored mastermind from reshaping the multiverse.'
+        },
+        {
+          id: 'spiderman',
+          title: 'Spider-Man: Brand New Day',
+          type: 'Movies',
+          genre: 'Action & Adventure',
+          mood: 'Action',
+          year: 2026,
+          decade: '2020s',
+          region: 'US',
+          addons: ['TMDB Core', 'Nuvio Catalog Addon', 'CyberFlix Indian Catalog'],
+          runtime: 138,
+          rating: 8.5,
+          watched: false,
+          library: false,
+          trendingRank: 3,
+          popularRank: 4,
+          gradient: 'linear-gradient(155deg, #a61e2a 0%, #1f3366 62%, #0a0f1d 100%)',
+          synopsis: 'Starting over anonymously in New York, Peter Parker faces a rising street-level syndicate while learning what it truly means to be Spider-Man.'
+        },
+        {
+          id: 'interstellar',
+          title: 'Interstellar',
+          type: 'Movies',
+          genre: 'Sci-Fi',
+          mood: 'Mind-Bending',
+          year: 2014,
+          decade: '2010s',
+          region: 'US',
+          addons: ['TMDB Core', 'Cinemeta', 'CyberFlix Indian Catalog'],
+          runtime: 169,
+          rating: 8.7,
+          watched: true,
+          library: false,
+          trendingRank: 4,
+          popularRank: 3,
+          gradient: 'linear-gradient(155deg, #2b4c7e 0%, #14223b 58%, #070b14 100%)',
+          synopsis: 'A team of explorers travels through a wormhole in space in an attempt to ensure humanity’s survival beyond a dying Earth.'
+        },
+        {
+          id: 'severance',
+          title: 'Severance',
+          type: 'Series',
+          genre: 'Thriller',
+          mood: 'Mind-Bending',
+          year: 2025,
+          decade: '2020s',
+          region: 'US',
+          addons: ['TMDB Core', 'Cinemeta', 'Nuvio Catalog Addon'],
+          runtime: 52,
+          rating: 8.9,
+          watched: false,
+          library: true,
+          trendingRank: 5,
+          popularRank: 7,
+          gradient: 'linear-gradient(155deg, #1b6b7a 0%, #0e333b 55%, #061418 100%)',
+          synopsis: 'Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives.'
+        },
+        {
+          id: 'batman',
+          title: 'The Batman',
+          type: 'Movies',
+          genre: 'Thriller',
+          mood: 'Action',
+          year: 2022,
+          decade: '2020s',
+          region: 'US',
+          addons: ['TMDB Core', 'Cinemeta', 'CyberFlix Indian Catalog'],
+          runtime: 176,
+          rating: 8.2,
+          watched: false,
+          library: true,
+          trendingRank: 6,
+          popularRank: 5,
+          gradient: 'linear-gradient(155deg, #8b1d1d 0%, #3a0c0c 55%, #0c0404 100%)',
+          synopsis: 'In his second year fighting crime, Batman uncovers deep corruption in Gotham City while pursuing a sadistic serial killer.'
+        },
+        {
+          id: 'lastofus',
+          title: 'The Last of Us',
+          type: 'Series',
+          genre: 'Action & Adventure',
+          mood: 'Action',
+          year: 2025,
+          decade: '2020s',
+          region: 'US',
+          addons: ['TMDB Core', 'Cinemeta', 'Nuvio Catalog Addon'],
+          runtime: 58,
+          rating: 8.7,
+          watched: false,
+          library: false,
+          trendingRank: 7,
+          popularRank: 8,
+          gradient: 'linear-gradient(155deg, #4b5c34 0%, #242d18 55%, #0c1008 100%)',
+          synopsis: 'A hardened survivor takes charge of a 14-year-old girl who may be humanity’s last hope across a ravaged post-pandemic America.'
+        },
+        {
+          id: 'inception',
+          title: 'Inception',
+          type: 'Movies',
+          genre: 'Thriller',
+          mood: 'Mind-Bending',
+          year: 2010,
+          decade: '2010s',
+          region: 'US',
+          addons: ['TMDB Core', 'Cinemeta', 'CyberFlix Indian Catalog'],
+          runtime: 148,
+          rating: 8.8,
+          watched: true,
+          library: false,
+          trendingRank: 8,
+          popularRank: 6,
+          gradient: 'linear-gradient(155deg, #3c546e 0%, #1b2836 55%, #090e14 100%)',
+          synopsis: 'A skilled thief who steals secrets through dream-sharing technology is offered a chance to have his criminal history erased.'
+        },
+        {
+          id: 'sololevel',
+          title: 'Solo Leveling',
+          type: 'Anime',
+          genre: 'Anime',
+          mood: 'Action',
+          year: 2025,
+          decade: '2020s',
+          region: 'JP',
+          addons: ['TMDB Core', 'Anime Kitsu Addon', 'Nuvio Catalog Addon'],
+          runtime: 24,
+          rating: 8.6,
+          watched: true,
+          library: true,
+          trendingRank: 9,
+          popularRank: 9,
+          gradient: 'linear-gradient(155deg, #4e2a84 0%, #1e1240 58%, #090514 100%)',
+          synopsis: 'In a world of gifted hunters and deadly monsters, the weakest hunter gains a mysterious system that lets him level up alone.'
+        },
+        {
+          id: 'aot',
+          title: 'Attack on Titan',
+          type: 'Anime',
+          genre: 'Anime',
+          mood: 'Mind-Bending',
+          year: 2023,
+          decade: '2020s',
+          region: 'JP',
+          addons: ['TMDB Core', 'Anime Kitsu Addon'],
+          runtime: 25,
+          rating: 9.1,
+          watched: true,
+          library: false,
+          trendingRank: 10,
+          popularRank: 11,
+          gradient: 'linear-gradient(155deg, #7a4c28 0%, #382112 58%, #140c06 100%)',
+          synopsis: 'After his hometown is destroyed, young Eren Yeager vows to cleanse the earth of the giant humanoid Titans threatening mankind.'
+        },
+        {
+          id: 'frieren',
+          title: 'Frieren',
+          type: 'Anime',
+          genre: 'Anime',
+          mood: 'Chill',
+          year: 2026,
+          decade: '2020s',
+          region: 'JP',
+          addons: ['TMDB Core', 'Anime Kitsu Addon', 'Nuvio Catalog Addon'],
+          runtime: 24,
+          rating: 9.0,
+          watched: false,
+          library: true,
+          trendingRank: 11,
+          popularRank: 10,
+          gradient: 'linear-gradient(155deg, #2a6f8f 0%, #244057 58%, #0a141c 100%)',
+          synopsis: 'An immortal elf mage sets out on a quiet, reflective journey to understand humanity after outliving her former adventuring party.'
+        },
+        {
+          id: 'tedlasso',
+          title: 'Ted Lasso',
+          type: 'Series',
+          genre: 'Action & Adventure',
+          mood: 'Chill',
+          year: 2024,
+          decade: '2020s',
+          region: 'UK',
+          addons: ['TMDB Core', 'Cinemeta'],
+          runtime: 34,
+          rating: 8.8,
+          watched: true,
+          library: false,
+          trendingRank: 12,
+          popularRank: 12,
+          gradient: 'linear-gradient(155deg, #1d6fa5 0%, #153e5c 58%, #071520 100%)',
+          synopsis: 'An endlessly optimistic American college football coach is unexpectedly hired to manage a struggling British soccer team.'
+        },
+        {
+          id: 'kalki',
+          title: 'Kalki 2898 AD',
+          type: 'Movies',
+          genre: 'Sci-Fi',
+          mood: 'Sci-Fi',
+          year: 2024,
+          decade: '2020s',
+          region: 'IN',
+          addons: ['TMDB Core', 'CyberFlix Indian Catalog', 'Nuvio Catalog Addon'],
+          runtime: 181,
+          rating: 8.1,
+          watched: false,
+          library: true,
+          trendingRank: 13,
+          popularRank: 13,
+          gradient: 'linear-gradient(155deg, #8a5a18 0%, #3b2407 58%, #120a02 100%)',
+          synopsis: 'In a dystopian future, a bounty hunter becomes entangled with an ancient prophecy that could reshape the fate of the world.'
+        }
+      ];
+
+      const SAGAS = [
+        {
+          id: 'avengers',
+          name: 'Avengers',
+          dotColor: '#0a84ff',
+          glow: 'rgba(10, 132, 255, 0.28)',
+          stageBg: 'linear-gradient(145deg, #14335c 0%, #0d192b 58%, #121216 100%)',
+          tagline: 'Follow Earth’s mightiest heroes from first assembly to Doomsday.',
+          items: [
+            { id: 'av1', title: 'Captain America', chrono: 1, release: 2011, runtime: '2h 04m', watched: true, color: 'linear-gradient(145deg,#1d4ed8,#0f172a)' },
+            { id: 'av2', title: 'The Avengers', chrono: 2, release: 2012, runtime: '2h 23m', watched: true, color: 'linear-gradient(145deg,#2563eb,#1e1b4b)' },
+            { id: 'av3', title: 'Infinity War', chrono: 3, release: 2018, runtime: '2h 29m', watched: false, color: 'linear-gradient(145deg,#7c3aed,#1e1b4b)' },
+            { id: 'av4', title: 'Endgame', chrono: 4, release: 2019, runtime: '3h 01m', watched: false, color: 'linear-gradient(145deg,#4f46e5,#09090b)' },
+            { id: 'av5', title: 'Doomsday', chrono: 5, release: 2026, runtime: '2h 32m', watched: false, color: 'linear-gradient(145deg,#15803d,#052e16)' }
+          ]
+        },
+        {
+          id: 'dune',
+          name: 'Dune',
+          dotColor: '#ff9f0a',
+          glow: 'rgba(255, 159, 10, 0.25)',
+          stageBg: 'linear-gradient(145deg, #663814 0%, #2d1808 58%, #141210 100%)',
+          tagline: 'Power, prophecy, and survival across the shifting sands of Arrakis.',
+          items: [
+            { id: 'dn1', title: 'Dune: Part One', chrono: 1, release: 2021, runtime: '2h 35m', watched: true, color: 'linear-gradient(145deg,#b45309,#451a03)' },
+            { id: 'dn2', title: 'Dune: Part Two', chrono: 2, release: 2024, runtime: '2h 46m', watched: true, color: 'linear-gradient(145deg,#d97706,#271002)' },
+            { id: 'dn3', title: 'Dune: Part Three', chrono: 3, release: 2026, runtime: '2h 48m', watched: false, color: 'linear-gradient(145deg,#ea580c,#1c0b03)' }
+          ]
+        },
+        {
+          id: 'batman',
+          name: 'The Batman',
+          dotColor: '#ff453a',
+          glow: 'rgba(255, 69, 58, 0.24)',
+          stageBg: 'linear-gradient(145deg, #591616 0%, #240b0b 58%, #141112 100%)',
+          tagline: 'Shadows, justice, and the darkest corners of Gotham City.',
+          items: [
+            { id: 'bm1', title: 'Batman Begins', chrono: 1, release: 2005, runtime: '2h 20m', watched: true, color: 'linear-gradient(145deg,#78350f,#1c1917)' },
+            { id: 'bm2', title: 'The Dark Knight', chrono: 2, release: 2008, runtime: '2h 32m', watched: false, color: 'linear-gradient(145deg,#334155,#020617)' },
+            { id: 'bm3', title: 'Dark Knight Rises', chrono: 3, release: 2012, runtime: '2h 44m', watched: false, color: 'linear-gradient(145deg,#475569,#0f172a)' },
+            { id: 'bm4', title: 'The Batman', chrono: 4, release: 2022, runtime: '2h 56m', watched: false, color: 'linear-gradient(145deg,#991b1b,#09090b)' }
+          ]
+        }
+      ];
+
+      const THEMES = [
+        { name: 'Sci-Fi', gradient: 'linear-gradient(135deg, #7c2d12 0%, #4c1d95 100%)', glow: 'rgba(191, 90, 242, 0.24)' },
+        { name: 'Action & Adventure', gradient: 'linear-gradient(135deg, #0c4a6e 0%, #1e3a8a 100%)', glow: 'rgba(10, 132, 255, 0.26)' },
+        { name: 'Thriller', gradient: 'linear-gradient(135deg, #7f1d1d 0%, #1f2937 100%)', glow: 'rgba(255, 69, 58, 0.24)' },
+        { name: 'Anime', gradient: 'linear-gradient(135deg, #581c87 0%, #be185d 100%)', glow: 'rgba(255, 55, 95, 0.24)' }
+      ];
+
+      const CONTENT_TYPES = ['Watch', 'Movies', 'Series', 'Anime'];
+      const ADDONS = ['All Addons', 'TMDB Core', 'Cinemeta', 'Nuvio Catalog Addon', 'Anime Kitsu Addon', 'CyberFlix Indian Catalog'];
+      const SORTS = ['Trending', 'Popular', 'Top Rated', 'Newest'];
+      const GENRES = ['All Genres', 'Sci-Fi', 'Action & Adventure', 'Thriller', 'Anime'];
+      const DECADES = ['All Decades', '2020s', '2010s'];
+      const YEARS = ['All Years', '2026', '2025', '2024', '2023', '2022', '2014', '2010'];
+      const REGIONS = ['All Regions', 'US', 'IN', 'JP', 'UK'];
+      const MIN_RATINGS = [
+        { label: 'Any', val: 0 },
+        { label: '8.0+', val: 8.0 },
+        { label: '8.5+', val: 8.5 },
+        { label: '9.0+', val: 9.0 }
+      ];
+      const WATCHED_STATES = ['All', 'Unwatched', 'Watched'];
+      const MOODS = ['Any', 'Action', 'Sci-Fi', 'Mind-Bending', 'Chill'];
+      const RUNTIMES = [
+        { label: 'Any', min: 0, max: 999 },
+        { label: '< 2 hrs', min: 0, max: 119 },
+        { label: '2+ hrs', min: 120, max: 999 }
+      ];
+
+      const state = {
+        type: 'Watch',
+        sort: 'Trending',
+        genre: 'All Genres',
+        addon: 'All Addons',
+        decade: 'All Decades',
+        year: 'All Years',
+        region: 'All Regions',
+        minRating: 0,
+        runtimeIdx: 0,
+        watchedFilter: 'All',
+        query: '',
+        searchOpen: false,
+        activeSagaId: 'avengers',
+        sagaOrder: 'chrono',
+        selectedTitleId: null,
+        mood: 'Any',
+        roulettePickId: null,
+        sagaAutoTimer: null,
+        isDraggingSaga: false
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+      }
+
+      function setTopGlow(color) {
+        document.getElementById('ambientGlow').style.setProperty('--top-glow', color);
+      }
+
+      function openOverlay(id) {
+        const el = document.getElementById(id);
+        el.classList.add('open');
+        el.setAttribute('aria-hidden', 'false');
+        stopSagaAuto();
+      }
+
+      function closeOverlay(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('open');
+        el.setAttribute('aria-hidden', 'true');
+        if (!document.querySelector('.overlay.open')) startSagaAuto();
+      }
+
+      function countActiveFilters() {
+        let count = 0;
+        if (state.addon !== 'All Addons') count++;
+        if (state.decade !== 'All Decades') count++;
+        if (state.year !== 'All Years') count++;
+        if (state.region !== 'All Regions') count++;
+        if (state.minRating > 0) count++;
+        if (state.runtimeIdx > 0) count++;
+        if (state.watchedFilter !== 'All') count++;
+        if (state.genre !== 'All Genres') count++;
+        return count;
+      }
+
+      /* Sagas & Universes Spotlight Stage */
+      function getOrderedSagaItems(saga) {
+        const copy = saga.items.slice();
+        if (state.sagaOrder === 'chrono') copy.sort((a, b) => a.chrono - b.chrono);
+        else copy.sort((a, b) => b.release - a.release);
+        return copy;
+      }
+
+      function stepSaga(delta) {
+        const idx = SAGAS.findIndex(s => s.id === state.activeSagaId);
+        const next = SAGAS[(idx + delta + SAGAS.length) % SAGAS.length];
+        state.activeSagaId = next.id;
+        setTopGlow(next.glow);
+        renderSagaStage();
+      }
+
+      function startSagaAuto() {
+        stopSagaAuto();
+        state.sagaAutoTimer = setInterval(() => {
+          if (!state.isDraggingSaga && !document.querySelector('.overlay.open')) {
+            stepSaga(1);
+          }
+        }, 4500);
+      }
+
+      function stopSagaAuto() {
+        if (state.sagaAutoTimer) {
+          clearInterval(state.sagaAutoTimer);
+          state.sagaAutoTimer = null;
+        }
+      }
+
+      function renderSagaStage() {
+        const saga = SAGAS.find(s => s.id === state.activeSagaId) || SAGAS[0];
+        const ordered = getOrderedSagaItems(saga);
+        const watchedCount = saga.items.filter(i => i.watched).length;
+        const pct = Math.round((watchedCount / saga.items.length) * 100);
+
+        const stage = document.getElementById('sagaStage');
+        stage.style.background = saga.stageBg;
+        document.getElementById('stageKicker').textContent = `Universe · ${saga.items.length} Titles`;
+        document.getElementById('stageTitle').textContent = saga.name;
+        document.getElementById('stageTagline').textContent = saga.tagline;
+        document.getElementById('stageOrderBtn').textContent = state.sagaOrder === 'chrono' ? 'Order: Chrono ⇄' : 'Order: Newest ⇄';
+        document.getElementById('stageOrderNote').textContent = state.sagaOrder === 'chrono' ? 'Chronological timeline' : 'Newest release first';
+        document.getElementById('stageProgressText').textContent = `${watchedCount} / ${saga.items.length} Watched`;
+        document.getElementById('stageProgressPct').textContent = `${pct}%`;
+        document.getElementById('stageProgressFill').style.width = `${pct}%`;
+
+        const d0 = ordered[0] || saga.items[0];
+        const d1 = ordered[1] || d0;
+        const d2 = ordered[2] || d1;
+        document.getElementById('fannedDeck').innerHTML = `
+          <div class="deck-card back-left" style="background:${d1.color};"><span>${d1.title}</span></div>
+          <div class="deck-card back-right" style="background:${d2.color};"><span>${d2.title}</span></div>
+          <div class="deck-card front" style="background:${d0.color};"><span>${d0.title}</span></div>
+        `;
+
+        const dotsWrap = document.getElementById('sagaDots');
+        dotsWrap.innerHTML = SAGAS.map(s => `
+          <button type="button" class="saga-dot ${s.id === saga.id ? 'active' : ''}" data-sdot="${s.id}" aria-label="Show ${s.name}"></button>
+        `).join('');
+
+        dotsWrap.querySelectorAll('[data-sdot]').forEach(dot => {
+          dot.addEventListener('click', () => {
+            state.activeSagaId = dot.dataset.sdot;
+            const next = SAGAS.find(s => s.id === state.activeSagaId);
+            if (next) setTopGlow(next.glow);
+            renderSagaStage();
+            startSagaAuto();
+          });
+        });
+      }
+
+      function renderSagaSheet() {
+        const saga = SAGAS.find(s => s.id === state.activeSagaId) || SAGAS[0];
+        const ordered = getOrderedSagaItems(saga);
+        const watchedCount = saga.items.filter(i => i.watched).length;
+
+        document.getElementById('sagaSheetTitle').textContent = `${saga.name} Saga`;
+        document.getElementById('sagaSheetProgress').textContent = `${watchedCount} / ${saga.items.length} watched`;
+        document.getElementById('sagaSheetOrderBtn').textContent = state.sagaOrder === 'chrono' ? 'Order: Chrono ⇄' : 'Order: Newest ⇄';
+
+        const listEl = document.getElementById('sagaSheetList');
+        listEl.innerHTML = ordered.map((it, idx) => `
+          <div class="saga-row" data-srow="${it.id}">
+            <span class="saga-row-num">${idx + 1}</span>
+            <div class="saga-row-thumb" style="background:${it.color};"></div>
+            <div class="saga-row-info">
+              <div class="saga-row-title">${it.title}</div>
+              <div class="saga-row-sub">${it.release} · ${it.runtime}</div>
+            </div>
+            <button type="button" class="saga-check-btn ${it.watched ? 'watched' : ''}" data-scheck="${it.id}" aria-label="Toggle watched">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </button>
+          </div>
+        `).join('');
+
+        listEl.querySelectorAll('[data-scheck]').forEach(btn => {
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const item = saga.items.find(x => x.id === btn.dataset.scheck);
+            if (!item) return;
+            item.watched = !item.watched;
+            renderSagaSheet();
+            renderSagaStage();
+            showToast(item.watched ? `Marked "${item.title}" watched` : `Unmarked "${item.title}"`);
+          });
+        });
+
+        listEl.querySelectorAll('[data-srow]').forEach(row => {
+          row.addEventListener('click', () => {
+            const item = saga.items.find(x => x.id === row.dataset.srow);
+            if (item) showToast(`Playing "${item.title}"`);
+          });
+        });
+      }
+
+      /* Visual Themes Strip */
+      function renderThemes() {
+        const rail = document.getElementById('themesRail');
+        rail.innerHTML = THEMES.map(th => {
+          const count = TITLES.filter(t => t.genre === th.name).length;
+          return `
+            <button type="button" class="theme-card ${state.genre === th.name ? 'selected' : ''}" data-theme="${th.name}" style="background:${th.gradient};">
+              <div class="theme-scrim"></div>
+              <span class="theme-label">${th.name}</span>
+              <span class="theme-count">${count} titles</span>
+            </button>
+          `;
+        }).join('');
+
+        rail.querySelectorAll('[data-theme]').forEach(card => {
+          card.addEventListener('click', () => {
+            const name = card.dataset.theme;
+            if (state.genre === name) {
+              state.genre = 'All Genres';
+              const activeSaga = SAGAS.find(s => s.id === state.activeSagaId);
+              setTopGlow(activeSaga ? activeSaga.glow : 'rgba(10, 132, 255, 0.24)');
+            } else {
+              state.genre = name;
+              const match = THEMES.find(t => t.name === name);
+              if (match) setTopGlow(match.glow);
+            }
+            renderApp();
+          });
+        });
+      }
+
+      /* Tight 3-Column Poster Grid */
+      function getFilteredTitles() {
+        const q = state.query.trim().toLowerCase();
+        const rt = RUNTIMES[state.runtimeIdx] || RUNTIMES[0];
+
+        const list = TITLES.filter(item => {
+          if (state.type !== 'Watch' && item.type !== state.type) return false;
+          if (state.genre !== 'All Genres' && item.genre !== state.genre) return false;
+          if (state.addon !== 'All Addons' && !item.addons.includes(state.addon)) return false;
+          if (state.decade !== 'All Decades' && item.decade !== state.decade) return false;
+          if (state.year !== 'All Years' && String(item.year) !== state.year) return false;
+          if (state.region !== 'All Regions' && item.region !== state.region) return false;
+          if (item.rating < state.minRating) return false;
+          if (item.runtime < rt.min || item.runtime > rt.max) return false;
+          if (state.watchedFilter === 'Watched' && !item.watched) return false;
+          if (state.watchedFilter === 'Unwatched' && item.watched) return false;
+          if (q) {
+            const hay = `${item.title} ${item.genre} ${item.type} ${item.year} ${item.region}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (state.sort === 'Trending') list.sort((a, b) => a.trendingRank - b.trendingRank);
+        else if (state.sort === 'Popular') list.sort((a, b) => a.popularRank - b.popularRank);
+        else if (state.sort === 'Top Rated') list.sort((a, b) => b.rating - a.rating);
+        else if (state.sort === 'Newest') list.sort((a, b) => b.year - a.year);
+
+        return list;
+      }
+
+      function renderGrid() {
+        const grid = document.getElementById('posterGrid');
+        const list = getFilteredTitles();
+
+        document.getElementById('gridHeading').textContent = state.genre === 'All Genres' ? state.sort : state.genre;
+        document.getElementById('gridCount').textContent = `${list.length} ${list.length === 1 ? 'title' : 'titles'}`;
+
+        if (!list.length) {
+          grid.innerHTML = `<div class="empty-state"><h3>No matching titles</h3><p>Try clearing search or adjusting your filters &amp; addon source.</p></div>`;
+          return;
+        }
+
+        grid.innerHTML = list.map(item => `
+          <div class="poster-item" data-open="${item.id}">
+            <div class="poster-art" style="background:${item.gradient};">
+              <div class="poster-watermark">${item.title.split(':')[0].toUpperCase()}</div>
+              <div class="poster-art-scrim"></div>
+              <span class="poster-type-tag">${item.type === 'Series' ? 'TV' : item.type === 'Movies' ? 'Film' : 'Anime'}</span>
+              <button type="button" class="watched-toggle ${item.watched ? 'watched' : ''}" data-watch="${item.id}" aria-label="Toggle watched">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </button>
+            </div>
+            <div class="poster-meta">
+              <div class="poster-title">${item.title}</div>
+              <div class="poster-sub"><span class="star-amber">★ ${item.rating.toFixed(1)}</span> · ${item.genre.split(' ')[0]} · ${item.year}</div>
+            </div>
+          </div>
+        `).join('');
+
+        grid.querySelectorAll('[data-watch]').forEach(btn => {
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const item = TITLES.find(t => t.id === btn.dataset.watch);
+            if (!item) return;
+            item.watched = !item.watched;
+            showToast(item.watched ? `Marked "${item.title}" watched` : `Unmarked "${item.title}"`);
+            renderGrid();
+          });
+        });
+
+        grid.querySelectorAll('[data-open]').forEach(card => {
+          card.addEventListener('click', () => openDetails(card.dataset.open));
+        });
+      }
+
+      function renderApp() {
+        document.getElementById('titleCycleBtn').textContent = state.type;
+        document.getElementById('sortLabel').textContent = state.sort;
+        document.getElementById('genreLabel').textContent = state.genre;
+        document.getElementById('sortDropBtn').classList.toggle('active-filter', state.sort !== 'Trending');
+        document.getElementById('genreDropBtn').classList.toggle('active-filter', state.genre !== 'All Genres');
+
+        const activeCount = countActiveFilters();
+        const badge = document.getElementById('filterBadge');
+        badge.textContent = String(activeCount);
+        badge.style.display = activeCount > 0 ? 'inline-flex' : 'none';
+        document.getElementById('filtersBtn').classList.toggle('active-filter', activeCount > 0);
+        document.getElementById('allResetBtn').classList.toggle('active', state.type === 'Watch' && activeCount === 0);
+
+        renderThemes();
+        renderGrid();
+      }
+
+      /* Comprehensive Filters & Addons Sheet */
+      function renderFiltersSheet() {
+        const addonWrap = document.getElementById('addonChips');
+        addonWrap.innerHTML = ADDONS.map(a => `
+          <button type="button" class="filter-chip ${state.addon === a ? 'active' : ''}" data-addon="${a}">${a}</button>
+        `).join('');
+        addonWrap.querySelectorAll('[data-addon]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.addon = btn.dataset.addon;
+            renderFiltersSheet();
+            renderApp();
+          });
+        });
+
+        const sortWrap = document.getElementById('advSortChips');
+        sortWrap.innerHTML = SORTS.map(s => `
+          <button type="button" class="filter-chip ${state.sort === s ? 'active' : ''}" data-asort="${s}">${s}</button>
+        `).join('');
+        sortWrap.querySelectorAll('[data-asort]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.sort = btn.dataset.asort;
+            renderFiltersSheet();
+            renderApp();
+          });
+        });
+
+        const decadeSel = document.getElementById('decadeSelect');
+        decadeSel.innerHTML = DECADES.map(d => `<option value="${d}" ${state.decade === d ? 'selected' : ''}>${d}</option>`).join('');
+        const yearSel = document.getElementById('yearSelect');
+        yearSel.innerHTML = YEARS.map(y => `<option value="${y}" ${state.year === y ? 'selected' : ''}>${y}</option>`).join('');
+        const regionSel = document.getElementById('regionSelect');
+        regionSel.innerHTML = REGIONS.map(r => `<option value="${r}" ${state.region === r ? 'selected' : ''}>${r}</option>`).join('');
+        const ratingSel = document.getElementById('ratingSelect');
+        ratingSel.innerHTML = MIN_RATINGS.map(r => `<option value="${r.val}" ${state.minRating === r.val ? 'selected' : ''}>${r.label}</option>`).join('');
+
+        const rtWrap = document.getElementById('advRuntimeChips');
+        rtWrap.innerHTML = RUNTIMES.map((r, i) => `
+          <button type="button" class="filter-chip ${state.runtimeIdx === i ? 'active' : ''}" data-art="${i}">${r.label}</button>
+        `).join('');
+        rtWrap.querySelectorAll('[data-art]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.runtimeIdx = Number(btn.dataset.art);
+            renderFiltersSheet();
+            renderApp();
+          });
+        });
+
+        const wWrap = document.getElementById('watchedStateChips');
+        wWrap.innerHTML = WATCHED_STATES.map(w => `
+          <button type="button" class="filter-chip ${state.watchedFilter === w ? 'active' : ''}" data-wf="${w}">${w}</button>
+        `).join('');
+        wWrap.querySelectorAll('[data-wf]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.watchedFilter = btn.dataset.wf;
+            renderFiltersSheet();
+            renderApp();
+          });
+        });
+      }
+
+      function resetAllFilters() {
+        state.type = 'Watch';
+        state.sort = 'Trending';
+        state.genre = 'All Genres';
+        state.addon = 'All Addons';
+        state.decade = 'All Decades';
+        state.year = 'All Years';
+        state.region = 'All Regions';
+        state.minRating = 0;
+        state.runtimeIdx = 0;
+        state.watchedFilter = 'All';
+        renderApp();
+      }
+
+      /* Filter Picker Bottom Sheet */
+      function openPicker(mode) {
+        const items = mode === 'sort' ? SORTS : GENRES;
+        const current = mode === 'sort' ? state.sort : state.genre;
+        document.getElementById('pickerTitle').textContent = mode === 'sort' ? 'Sort By' : 'Filter by Genre';
+
+        const grp = document.getElementById('pickerGroup');
+        grp.innerHTML = items.map(val => `
+          <button type="button" class="picker-item ${val === current ? 'selected' : ''}" data-val="${val}">
+            <span>${val}</span>
+            ${val === current ? '<svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+          </button>
+        `).join('');
+
+        grp.querySelectorAll('[data-val]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (mode === 'sort') state.sort = btn.dataset.val;
+            else {
+              state.genre = btn.dataset.val;
+              const match = THEMES.find(t => t.name === state.genre);
+              if (match) setTopGlow(match.glow);
+              else {
+                const activeSaga = SAGAS.find(s => s.id === state.activeSagaId);
+                setTopGlow(activeSaga ? activeSaga.glow : 'rgba(10, 132, 255, 0.24)');
+              }
+            }
+            closeOverlay('pickerOverlay');
+            renderApp();
+          });
+        });
+
+        openOverlay('pickerOverlay');
+      }
+
+      /* Details / Quick Peek Bottom Sheet */
+      function openDetails(id) {
+        const item = TITLES.find(t => t.id === id);
+        if (!item) return;
+        state.selectedTitleId = item.id;
+
+        document.getElementById('detailHeaderType').textContent = item.type;
+        document.getElementById('detailHero').style.background = item.gradient;
+        document.getElementById('detailHeroTitle').textContent = item.title;
+        document.getElementById('detailMetaRow').innerHTML = `<span class="star-amber">★ ${item.rating.toFixed(1)}</span><span>•</span><span>${item.year}</span><span>•</span><span>${item.runtime} min</span><span>•</span><span>${item.genre}</span>`;
+        document.getElementById('detailSynopsis').textContent = item.synopsis;
+
+        updateDetailButtons(item);
+        openOverlay('detailOverlay');
+      }
+
+      function updateDetailButtons(item) {
+        const libBtn = document.getElementById('detailLibraryBtn');
+        libBtn.classList.toggle('active', item.library);
+        libBtn.textContent = item.library ? '✓ In Library' : '＋ Add to Library';
+
+        const wdBtn = document.getElementById('detailWatchedBtn');
+        wdBtn.classList.toggle('active', item.watched);
+        wdBtn.textContent = item.watched ? '✓ Watched' : '○ Mark Watched';
+      }
+
+      /* Roulette Sheet */
+      function renderRouletteChips() {
+        const mWrap = document.getElementById('moodChips');
+        mWrap.innerHTML = MOODS.map(m => `
+          <button type="button" class="tab-pill ${state.mood === m ? 'active' : ''}" data-mood="${m}">${m}</button>
+        `).join('');
+        mWrap.querySelectorAll('[data-mood]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.mood = btn.dataset.mood;
+            renderRouletteChips();
+          });
+        });
+
+        const rWrap = document.getElementById('runtimeChips');
+        rWrap.innerHTML = RUNTIMES.map((r, i) => `
+          <button type="button" class="tab-pill ${state.runtimeIdx === i ? 'active' : ''}" data-ridx="${i}">${r.label}</button>
+        `).join('');
+        rWrap.querySelectorAll('[data-ridx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.runtimeIdx = Number(btn.dataset.ridx);
+            renderRouletteChips();
+          });
+        });
+      }
+
+      function spinRoulette() {
+        const rt = RUNTIMES[state.runtimeIdx] || RUNTIMES[0];
+        let pool = TITLES.filter(t => {
+          if (state.mood !== 'Any' && t.mood !== state.mood) return false;
+          if (t.runtime < rt.min || t.runtime > rt.max) return false;
+          return true;
+        });
+        if (!pool.length) pool = TITLES;
+
+        let pick = pool[Math.floor(Math.random() * pool.length)];
+        if (pool.length > 1 && pick.id === state.roulettePickId) {
+          pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+        }
+        state.roulettePickId = pick.id;
+
+        const res = document.getElementById('rouletteResult');
+        res.classList.remove('visible');
+        void res.offsetWidth;
+        document.getElementById('rrThumb').style.background = pick.gradient;
+        document.getElementById('rrTitle').textContent = pick.title;
+        document.getElementById('rrMeta').textContent = `★ ${pick.rating.toFixed(1)} · ${pick.runtime} min · ${pick.genre}`;
+        res.classList.add('visible');
+      }
+
+      /* Wire Events */
+      document.getElementById('titleCycleBtn').addEventListener('click', () => {
+        const nextIdx = (CONTENT_TYPES.indexOf(state.type) + 1) % CONTENT_TYPES.length;
+        state.type = CONTENT_TYPES[nextIdx];
+        renderApp();
+        showToast(`Switched to ${state.type}`);
+      });
+
+      document.getElementById('profileBtn').addEventListener('click', () => {
+        showToast('Profile • Vista TV');
+      });
+
+      document.getElementById('allResetBtn').addEventListener('click', () => {
+        resetAllFilters();
+        showToast('Showing All titles');
+      });
+
+      document.getElementById('searchToggleBtn').addEventListener('click', () => {
+        state.searchOpen = !state.searchOpen;
+        document.getElementById('searchExpand').classList.toggle('open', state.searchOpen);
+        document.getElementById('searchToggleBtn').classList.toggle('active', state.searchOpen);
+        if (state.searchOpen) {
+          setTimeout(() => document.getElementById('searchInput').focus(), 120);
+        } else {
+          state.query = '';
+          document.getElementById('searchInput').value = '';
+          document.getElementById('searchClearBtn').classList.remove('visible');
+          renderGrid();
+        }
+      });
+
+      document.getElementById('searchInput').addEventListener('input', e => {
+        state.query = e.target.value;
+        document.getElementById('searchClearBtn').classList.toggle('visible', state.query.length > 0);
+        renderGrid();
+      });
+
+      document.getElementById('searchClearBtn').addEventListener('click', () => {
+        state.query = '';
+        document.getElementById('searchInput').value = '';
+        document.getElementById('searchClearBtn').classList.remove('visible');
+        renderGrid();
+      });
+
+      document.getElementById('sortDropBtn').addEventListener('click', () => openPicker('sort'));
+      document.getElementById('genreDropBtn').addEventListener('click', () => openPicker('genre'));
+      document.getElementById('filtersBtn').addEventListener('click', () => {
+        renderFiltersSheet();
+        openOverlay('filtersOverlay');
+      });
+      document.getElementById('filtersBackdrop').addEventListener('click', () => closeOverlay('filtersOverlay'));
+      document.getElementById('filtersDoneBtn').addEventListener('click', () => closeOverlay('filtersOverlay'));
+      document.getElementById('filtersApplyBtn').addEventListener('click', () => {
+        closeOverlay('filtersOverlay');
+        showToast(`Applied ${countActiveFilters()} filter${countActiveFilters() === 1 ? '' : 's'}`);
+      });
+      document.getElementById('filtersResetBtn').addEventListener('click', () => {
+        resetAllFilters();
+        renderFiltersSheet();
+        showToast('Filters reset');
+      });
+
+      document.getElementById('decadeSelect').addEventListener('change', e => { state.decade = e.target.value; renderApp(); });
+      document.getElementById('yearSelect').addEventListener('change', e => { state.year = e.target.value; renderApp(); });
+      document.getElementById('regionSelect').addEventListener('change', e => { state.region = e.target.value; renderApp(); });
+      document.getElementById('ratingSelect').addEventListener('change', e => { state.minRating = Number(e.target.value); renderApp(); });
+
+      document.getElementById('pickerBackdrop').addEventListener('click', () => closeOverlay('pickerOverlay'));
+      document.getElementById('pickerDoneBtn').addEventListener('click', () => closeOverlay('pickerOverlay'));
+
+      document.getElementById('stageOrderBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        state.sagaOrder = state.sagaOrder === 'chrono' ? 'newest' : 'chrono';
+        renderSagaStage();
+        showToast(state.sagaOrder === 'chrono' ? 'Order: Chronological' : 'Order: Newest First');
+      });
+
+      document.getElementById('sagaSheetOrderBtn').addEventListener('click', () => {
+        state.sagaOrder = state.sagaOrder === 'chrono' ? 'newest' : 'chrono';
+        renderSagaStage();
+        renderSagaSheet();
+      });
+
+      document.getElementById('openSagaBtn').addEventListener('click', e => {
+        e.stopPropagation();
+        renderSagaSheet();
+        openOverlay('sagaOverlay');
+      });
+
+      // Swipe / Drag gesture support on Saga Spotlight Stage (touch & mouse)
+      const sagaStageEl = document.getElementById('sagaStage');
+      let swipeStartX = 0;
+      let didSwipe = false;
+
+      sagaStageEl.addEventListener('pointerdown', e => {
+        if (e.target.closest('button')) return;
+        swipeStartX = e.clientX;
+        didSwipe = false;
+        state.isDraggingSaga = true;
+        stopSagaAuto();
+      });
+
+      sagaStageEl.addEventListener('pointerup', e => {
+        if (!state.isDraggingSaga) return;
+        state.isDraggingSaga = false;
+        const dx = e.clientX - swipeStartX;
+        if (Math.abs(dx) > 42) {
+          didSwipe = true;
+          stepSaga(dx < 0 ? 1 : -1);
+        }
+        startSagaAuto();
+      });
+
+      sagaStageEl.addEventListener('pointercancel', () => {
+        state.isDraggingSaga = false;
+        startSagaAuto();
+      });
+
+      sagaStageEl.addEventListener('mouseenter', stopSagaAuto);
+      sagaStageEl.addEventListener('mouseleave', () => {
+        if (!document.querySelector('.overlay.open')) startSagaAuto();
+      });
+
+      sagaStageEl.addEventListener('click', () => {
+        if (didSwipe) {
+          didSwipe = false;
+          return;
+        }
+        renderSagaSheet();
+        openOverlay('sagaOverlay');
+      });
+
+      document.getElementById('sagaBackdrop').addEventListener('click', () => closeOverlay('sagaOverlay'));
+      document.getElementById('sagaCloseBtn').addEventListener('click', () => closeOverlay('sagaOverlay'));
+
+      document.getElementById('detailBackdrop').addEventListener('click', () => closeOverlay('detailOverlay'));
+      document.getElementById('detailCloseBtn').addEventListener('click', () => closeOverlay('detailOverlay'));
+
+      document.getElementById('detailPlayBtn').addEventListener('click', () => {
+        const item = TITLES.find(t => t.id === state.selectedTitleId);
+        if (item) showToast(`Playing "${item.title}"`);
+      });
+
+      document.getElementById('detailLibraryBtn').addEventListener('click', () => {
+        const item = TITLES.find(t => t.id === state.selectedTitleId);
+        if (!item) return;
+        item.library = !item.library;
+        updateDetailButtons(item);
+        showToast(item.library ? 'Added to Library' : 'Removed from Library');
+      });
+
+      document.getElementById('detailWatchedBtn').addEventListener('click', () => {
+        const item = TITLES.find(t => t.id === state.selectedTitleId);
+        if (!item) return;
+        item.watched = !item.watched;
+        updateDetailButtons(item);
+        renderGrid();
+        showToast(item.watched ? 'Marked as Watched' : 'Marked as Unwatched');
+      });
+
+      document.getElementById('rouletteOpenBtn').addEventListener('click', () => {
+        renderRouletteChips();
+        openOverlay('rouletteOverlay');
+      });
+      document.getElementById('rouletteBackdrop').addEventListener('click', () => closeOverlay('rouletteOverlay'));
+      document.getElementById('rouletteCloseBtn').addEventListener('click', () => closeOverlay('rouletteOverlay'));
+      document.getElementById('spinBtn').addEventListener('click', spinRoulette);
+      document.getElementById('rrSpinAgainBtn').addEventListener('click', spinRoulette);
+      document.getElementById('rrPlayBtn').addEventListener('click', () => {
+        const pick = TITLES.find(t => t.id === state.roulettePickId);
+        if (!pick) return;
+        closeOverlay('rouletteOverlay');
+        openDetails(pick.id);
+      });
+
+      document.querySelectorAll('.dock-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          showToast(`${btn.dataset.nav} tab selected`);
+        });
+      });
+
+      /* Initial Render */
+      renderSagaStage();
+      renderApp();
+      startSagaAuto();
+    });
+  </script>
+</body>
+</html>

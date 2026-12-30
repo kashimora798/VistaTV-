@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vista TV — Library (iOS AMOLED)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter (clean SF Pro alternative) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --accent: #38bdf8;
+      --accent-rgb: 56, 189, 248;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --glass-bg: rgba(24, 24, 28, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #09090b;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Hide scrollbars cleanly while keeping scrollability */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Desktop Phone Frame */
+    @media (min-width: 640px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 24px 16px;
+        background: radial-gradient(circle at 50% 0%, rgba(var(--accent-rgb), 0.12), transparent 55%), #070709;
+      }
+      .phone-shell {
+        width: 393px;
+        height: 844px;
+        border-radius: 52px;
+        border: 8px solid #1c1c20;
+        box-shadow: 0 32px 80px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255,255,255,0.08);
+        overflow: hidden;
+        position: relative;
+        background: #000000;
+      }
+    }
+
+    @media (max-width: 639px) {
+      .phone-shell {
+        width: 100vw;
+        min-height: 100dvh;
+        position: relative;
+        background: #000000;
+      }
+    }
+
+    /* Dynamic Top Ambient Accent Glow */
+    .ambient-top-glow {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 220px;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(ellipse 110% 80% at 50% -10%, rgba(var(--accent-rgb), 0.24) 0%, rgba(var(--accent-rgb), 0.06) 45%, transparent 78%);
+      transition: background 0.45s ease;
+    }
+
+    /* Frosted Glass Surface */
+    .ios-glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--glass-border);
+    }
+
+    .ios-glass-light {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Subtle Film Grain Overlay for Dummy Posters */
+    .poster-grain::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.14;
+      background-image: radial-gradient(rgba(255,255,255,0.6) 0.5px, transparent 0.5px);
+      background-size: 4px 4px;
+      mix-blend-mode: overlay;
+    }
+
+    /* Springy Bottom Sheet Transitions */
+    .sheet-backdrop {
+      transition: opacity 0.28s ease;
+    }
+    .sheet-panel {
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet-open .sheet-backdrop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .sheet-open .sheet-panel {
+      transform: translateY(0%);
+    }
+    .sheet-closed .sheet-backdrop {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .sheet-closed .sheet-panel {
+      transform: translateY(105%);
+    }
+
+    /* Subtle Card Press */
+    .ios-press {
+      transition: transform 0.18s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.18s ease;
+    }
+    .ios-press:active {
+      transform: scale(0.96);
+      opacity: 0.88;
+    }
+
+    /* Accent Utilities */
+    .accent-text { color: var(--accent); }
+    .accent-bg { background-color: var(--accent); }
+    .accent-border { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile Phone Shell -->
+  <div class="phone-shell flex flex-col">
+    <!-- Ambient Top Gradient -->
+    <div id="ambientGlow" class="ambient-top-glow"></div>
+
+    <!-- iOS Status Bar (visible inside desktop frame) -->
+    <div class="hidden sm:flex items-center justify-between px-7 pt-3.5 pb-1 relative z-20 text-[12px] font-semibold tracking-tight text-white/90 select-none">
+      <span>9:33</span>
+      <!-- Dynamic Island -->
+      <div class="w-[104px] h-[28px] bg-black rounded-full border border-white/10 shadow-inner flex items-center justify-end pr-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#111827] ring-1 ring-white/10"></span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12 20c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0-6c2.2 0 4 1.8 4 4h2c0-3.3-2.7-6-6-6s-6 2.7-6 6h2c0-2.2 1.8-4 4-4zm0-4c4.4 0 8 3.6 8 8h2c0-5.5-4.5-10-10-10S2 12.5 2 18h2c0-4.4 3.6-8 8-8z"/></svg>
+        <div class="w-5 h-2.5 rounded-[3px] border border-white/60 p-[1.5px] flex items-center">
+          <div class="h-full w-4/5 bg-white rounded-[1px]"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Scrollable Viewport -->
+    <main id="scrollContainer" class="relative z-10 flex-1 overflow-y-auto no-scrollbar pb-[110px]">
+      <!-- 1. Top iOS Large Title Header -->
+      <header class="px-4 pt-3 sm:pt-2 pb-2 flex items-center justify-between gap-2">
+        <div>
+          <h1 class="text-[31px] leading-tight font-extrabold tracking-[-0.03em] text-white">Library</h1>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- View Toggle Pill (Grid vs List) -->
+          <div class="ios-glass-light rounded-full p-0.5 flex items-center">
+            <button id="btnGrid" onclick="setViewMode('grid')" aria-label="Grid View" class="w-8 h-7 rounded-full flex items-center justify-center transition-all duration-200 bg-white text-black shadow-sm">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+              </svg>
+            </button>
+            <button id="btnList" onclick="setViewMode('list')" aria-label="List View" class="w-8 h-7 rounded-full flex items-center justify-center transition-all duration-200 text-white/60 hover:text-white">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"/>
+                <line x1="8" y1="12" x2="21" y2="12"/>
+                <line x1="8" y1="18" x2="21" y2="18"/>
+                <circle cx="4" cy="6" r="1" fill="currentColor"/>
+                <circle cx="4" cy="12" r="1" fill="currentColor"/>
+                <circle cx="4" cy="18" r="1" fill="currentColor"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Sort / Accent Switcher Button -->
+          <button onclick="cycleSort()" title="Cycle Sort Order" class="ios-glass-light ios-press w-8 h-8 rounded-full flex items-center justify-center text-white/85">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="6" x2="20" y2="6"/>
+              <line x1="7" y1="12" x2="17" y2="12"/>
+              <line x1="10" y1="18" x2="14" y2="18"/>
+            </svg>
+          </button>
+
+          <!-- Profile Avatar Pill (Tapping cycles accent theme!) -->
+          <button onclick="cycleAccent()" title="Switch Accent Color" class="ios-press relative w-8 h-8 rounded-full p-[1.5px] accent-bg shadow-md flex items-center justify-center">
+            <span class="w-full h-full rounded-full bg-[#111215] flex items-center justify-center text-[12px] font-bold text-white">V</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Subtle Accent Hint & Active Sort Pill -->
+      <div class="px-4 mb-3 flex items-center justify-between text-[11px] text-white/45 font-medium">
+        <span id="sortLabel">Sorted by Recently Added</span>
+        <button onclick="cycleAccent()" class="flex items-center gap-1.5 hover:text-white/80 transition">
+          <span class="w-2 h-2 rounded-full accent-bg"></span>
+          <span id="accentName">Ice Blue</span>
+        </button>
+      </div>
+
+      <!-- 2. Segmented Glass Pill Bar (with Live Counts) -->
+      <div class="px-4 mb-3">
+        <div id="primaryTabs" class="ios-glass rounded-full p-1 flex items-center justify-between gap-0.5 overflow-x-auto no-scrollbar">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- 3. Inline iOS Search Bar -->
+      <div class="px-4 mb-3">
+        <div class="ios-glass-light rounded-full px-3.5 h-10 flex items-center gap-2.5 focus-within:border-white/25 transition">
+          <svg class="w-4 h-4 text-white/45 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search my library..."
+            oninput="handleSearch(this.value)"
+            class="w-full bg-transparent text-[14px] text-white placeholder-white/40 outline-none"
+          />
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden text-white/45 hover:text-white p-0.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm3.71 12.29a1 1 0 0 1-1.42 1.42L12 13.41l-2.29 2.3a1 1 0 0 1-1.42-1.42L10.59 12l-2.3-2.29a1 1 0 0 1 1.42-1.42L12 10.59l2.29-2.3a1 1 0 0 1 1.42 1.42L13.41 12z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. Horizontal Status Sub-Tabs -->
+      <div class="px-4 mb-4">
+        <div id="statusTabs" class="flex items-center gap-5 overflow-x-auto no-scrollbar border-b border-white/10">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- 5. Continue Watching Compact Strip (Visible on List + All) -->
+      <section id="continueSection" class="mb-5">
+        <div class="px-4 mb-2.5 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-1 h-4 rounded-full accent-bg"></span>
+            <h2 class="text-[15px] font-bold tracking-tight text-white">Continue Watching</h2>
+          </div>
+          <span class="text-[12px] font-medium text-white/45">3 active</span>
+        </div>
+        <div id="continueStrip" class="flex gap-3 overflow-x-auto no-scrollbar px-4">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- 6. Main Poster Grid / List View -->
+      <section class="px-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="gridHeading" class="text-[15px] font-bold tracking-tight text-white">All Titles</h2>
+          <span id="resultCount" class="text-[12px] font-semibold text-white/45">12 titles</span>
+        </div>
+
+        <div id="libraryContainer" class="grid grid-cols-3 gap-2.5 transition-all duration-200">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden py-16 text-center">
+          <div class="w-14 h-14 mx-auto mb-3 rounded-2xl ios-glass-light flex items-center justify-center text-white/35">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </div>
+          <p class="text-[15px] font-semibold text-white/80">No titles found</p>
+          <p class="text-[13px] text-white/40 mt-1">Try adjusting your search or filter tab.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- 7. Floating Glassmorphic Bottom Navigation Bar -->
+    <nav class="absolute bottom-4 left-4 right-4 z-30 flex items-center justify-center">
+      <div class="ios-glass w-full max-w-[356px] rounded-full p-1.5 flex items-center justify-between shadow-[0_14px_38px_rgba(0,0,0,0.75)]">
+        <button onclick="showToast('Switched to Home')" class="flex-1 h-11 rounded-full flex flex-col items-center justify-center gap-0.5 text-white/55 hover:text-white transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/>
+          </svg>
+          <span class="text-[10px] font-medium">Home</span>
+        </button>
+
+        <button onclick="showToast('Switched to Live TV')" class="flex-1 h-11 rounded-full flex flex-col items-center justify-center gap-0.5 text-white/55 hover:text-white transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="6" width="20" height="14" rx="2.5"/>
+            <path d="M8 21h8M12 17v4"/>
+          </svg>
+          <span class="text-[10px] font-medium">Live TV</span>
+        </button>
+
+        <!-- Active Library Pill -->
+        <button class="flex-[1.25] h-11 rounded-full bg-white text-black flex items-center justify-center gap-1.5 shadow-md font-bold text-[12px] px-3">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+            <path d="M4 6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6zm8 0a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2V6z"/>
+          </svg>
+          <span>Library</span>
+        </button>
+
+        <button onclick="showToast('Switched to Settings')" class="flex-1 h-11 rounded-full flex flex-col items-center justify-center gap-0.5 text-white/55 hover:text-white transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span class="text-[10px] font-medium">Settings</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- iOS Detail Bottom Sheet Modal -->
+    <div id="detailSheet" class="sheet-closed absolute inset-0 z-40 pointer-events-none">
+      <!-- Backdrop -->
+      <div onclick="closeSheet()" class="sheet-backdrop absolute inset-0 bg-black/65 backdrop-blur-sm"></div>
+      <!-- Sheet Panel -->
+      <div class="sheet-panel absolute bottom-0 left-0 right-0 rounded-t-[32px] ios-glass border-b-0 bg-[#0d0d10]/95 p-5 pb-8 pointer-events-auto shadow-[0_-20px_50px_rgba(0,0,0,0.8)]">
+        <!-- Drag Handle -->
+        <div class="w-10 h-1 rounded-full bg-white/25 mx-auto mb-4"></div>
+
+        <div id="sheetContent">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle Floating Toast -->
+    <div id="toast" class="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-200 px-4 py-2 rounded-full ios-glass text-[12px] font-semibold text-white whitespace-nowrap shadow-xl"></div>
+  </div>
+
+  <script>
+    // --- Theme Accents ---
+    const ACCENTS = [
+      { name: 'Ice Blue', hex: '#38bdf8', rgb: '56, 189, 248' },
+      { name: 'Teal Glow', hex: '#2dd4bf', rgb: '45, 212, 191' },
+      { name: 'Violet Aura', hex: '#a78bfa', rgb: '167, 139, 250' },
+      { name: 'Sunset Amber', hex: '#fb923c', rgb: '251, 146, 60' },
+      { name: 'Rose Pulse', hex: '#fb7185', rgb: '251, 113, 133' }
+    ];
+    let accentIndex = 0;
+
+    // --- Dummy Library Dataset (Zero external images, pure CSS art) ---
+    let LIBRARY_ITEMS = [
+      {
+        id: 1, title: 'Dark', year: 2020, type: 'Series', genre: 'Sci-Fi • Thriller',
+        rating: 8.7, status: 'Watching', progress: 68, episodeTag: 'S2 E4 • 28m left',
+        favorite: true, downloaded: true, inHistory: true, addedOrder: 12,
+        art: 'linear-gradient(155deg, #0f172a 0%, #134e4a 50%, #09090b 100%)',
+        orb: 'radial-gradient(circle at 50% 42%, rgba(250, 204, 21, 0.35), transparent 55%)',
+        tagline: 'S2 E4 • The Travelers',
+        overview: 'A family saga with a supernatural twist set in a German town where the disappearance of two young children exposes hidden secrets.'
+      },
+      {
+        id: 2, title: 'Dune: Part Two', year: 2024, type: 'Movie', genre: 'Sci-Fi • Adventure',
+        rating: 8.5, status: 'Watching', progress: 42, episodeTag: '1h 12m left',
+        favorite: true, downloaded: false, inHistory: true, addedOrder: 11,
+        art: 'linear-gradient(160deg, #451a03 0%, #b45309 45%, #1c1917 100%)',
+        orb: 'radial-gradient(circle at 65% 30%, rgba(253, 186, 116, 0.45), transparent 55%)',
+        tagline: '4K HDR • Dolby Vision',
+        overview: 'Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.'
+      },
+      {
+        id: 3, title: 'Severance', year: 2025, type: 'Series', genre: 'Mystery • Drama',
+        rating: 8.7, status: 'Watching', progress: 84, episodeTag: 'S2 E7 • 14m left',
+        favorite: true, downloaded: true, inHistory: true, addedOrder: 10,
+        art: 'linear-gradient(155deg, #082f49 0%, #0284c7 45%, #09090b 100%)',
+        orb: 'radial-gradient(circle at 50% 35%, rgba(224, 242, 254, 0.38), transparent 58%)',
+        tagline: 'S2 E7 • Chikhai Bardo',
+        overview: 'Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives.'
+      },
+      {
+        id: 4, title: 'Interstellar', year: 2014, type: 'Movie', genre: 'Sci-Fi • Drama',
+        rating: 8.7, status: 'Completed', progress: 100, episodeTag: 'Watched',
+        favorite: true, downloaded: true, inHistory: true, addedOrder: 9,
+        art: 'linear-gradient(160deg, #0c1445 0%, #1e3a8a 45%, #020617 100%)',
+        orb: 'radial-gradient(circle at 38% 36%, rgba(191, 219, 254, 0.42), transparent 52%)',
+        tagline: 'IMAX • 2h 49m',
+        overview: 'A team of explorers travel through a wormhole in space in an attempt to ensure humanity\'s survival.'
+      },
+      {
+        id: 5, title: 'Blade Runner 2049', year: 2017, type: 'Movie', genre: 'Cyberpunk • Sci-Fi',
+        rating: 8.0, status: 'Completed', progress: 100, episodeTag: 'Watched',
+        favorite: false, downloaded: false, inHistory: true, addedOrder: 8,
+        art: 'linear-gradient(160deg, #7c2d12 0%, #0e7490 58%, #09090b 100%)',
+        orb: 'radial-gradient(circle at 70% 25%, rgba(251, 146, 60, 0.48), transparent 52%)',
+        tagline: '4K • Atmos',
+        overview: 'Young Blade Runner K\'s discovery of a long-buried secret leads him to track down former Blade Runner Rick Deckard.'
+      },
+      {
+        id: 6, title: 'Oppenheimer', year: 2023, type: 'Movie', genre: 'Biography • Drama',
+        rating: 8.3, status: 'Completed', progress: 100, episodeTag: 'Watched',
+        favorite: true, downloaded: false, inHistory: true, addedOrder: 7,
+        art: 'linear-gradient(160deg, #7c2d12 0%, #ea580c 38%, #09090b 95%)',
+        orb: 'radial-gradient(circle at 50% 45%, rgba(254, 215, 170, 0.45), transparent 55%)',
+        tagline: '3h 0m • Drama',
+        overview: 'The story of American scientist J. Robert Oppenheimer and his role in the development of the atomic bomb.'
+      },
+      {
+        id: 7, title: 'Arcane', year: 2024, type: 'Series', genre: 'Animation • Action',
+        rating: 9.0, status: 'Watching', progress: 55, episodeTag: 'S2 E5 • 22m left',
+        favorite: false, downloaded: false, inHistory: true, addedOrder: 6,
+        art: 'linear-gradient(155deg, #3b0764 0%, #be185d 52%, #09090b 100%)',
+        orb: 'radial-gradient(circle at 32% 38%, rgba(56, 189, 248, 0.42), transparent 50%)',
+        tagline: 'S2 E5 • Blisters',
+        overview: 'Set in utopian Piltover and the oppressed underground of Zaun, two sisters fight on rival sides of a war.'
+      },
+      {
+        id: 8, title: 'Andor', year: 2025, type: 'Series', genre: 'Sci-Fi • Action',
+        rating: 8.4, status: 'On Hold', progress: 30, episodeTag: 'S1 E4 • 38m left',
+        favorite: false, downloaded: false, inHistory: true, addedOrder: 5,
+        art: 'linear-gradient(155deg, #18181b 0%, #3f3f46 48%, #0c0a09 100%)',
+        orb: 'radial-gradient(circle at 60% 30%, rgba(248, 113, 113, 0.36), transparent 55%)',
+        tagline: 'S1 E4 • Aldhani',
+        overview: 'In an era filled with danger, deception and intrigue, Cassian Andor embarks on a path destined to turn him into a rebel hero.'
+      },
+      {
+        id: 9, title: 'Inception', year: 2010, type: 'Movie', genre: 'Sci-Fi • Action',
+        rating: 8.8, status: 'Completed', progress: 100, episodeTag: 'Watched',
+        favorite: false, downloaded: false, inHistory: false, addedOrder: 4,
+        art: 'linear-gradient(160deg, #1e293b 0%, #475569 45%, #09090b 100%)',
+        orb: 'radial-gradient(circle at 50% 25%, rgba(148, 163, 184, 0.4), transparent 58%)',
+        tagline: '2h 28m • Action',
+        overview: 'A thief who steals corporate secrets through dream-sharing technology is given the task of planting an idea.'
+      },
+      {
+        id: 10, title: 'Avengers: Doomsday', year: 2026, type: 'Movie', genre: 'Action • Sci-Fi',
+        rating: 8.2, status: 'Plan to Watch', progress: 0, episodeTag: 'Coming Soon',
+        favorite: false, downloaded: false, inHistory: false, addedOrder: 3,
+        art: 'linear-gradient(155deg, #052e16 0%, #15803d 42%, #09090b 100%)',
+        orb: 'radial-gradient(circle at 50% 42%, rgba(74, 222, 128, 0.38), transparent 55%)',
+        tagline: 'Upcoming • 2026',
+        overview: 'Earth\'s mightiest heroes face their greatest existential threat as Doctor Doom reshapes the multiverse.'
+      },
+      {
+        id: 11, title: 'The Batman', year: 2022, type: 'Movie', genre: 'Crime • Action',
+        rating: 7.8, status: 'On Hold', progress: 22, episodeTag: '2h 15m left',
+        favorite: false, downloaded: false, inHistory: false, addedOrder: 2,
+        art: 'linear-gradient(155deg, #450a0a 0%, #991b1b 42%, #09090b 100%)',
+        orb: 'radial-gradient(circle at 50% 32%, rgba(239, 68, 68, 0.4), transparent 55%)',
+        tagline: '4K Dolby Vision',
+        overview: 'Batman ventures into Gotham City\'s underworld when a sadistic killer leaves behind a trail of cryptic clues.'
+      },
+      {
+        id: 12, title: 'Silo', year: 2025, type: 'Series', genre: 'Mystery • Sci-Fi',
+        rating: 8.1, status: 'Plan to Watch', progress: 0, episodeTag: '20 Episodes',
+        favorite: false, downloaded: false, inHistory: false, addedOrder: 1,
+        art: 'linear-gradient(155deg, #1f2937 0%, #374151 45%, #09090b 100%)',
+        orb: 'radial-gradient(circle at 50% 28%, rgba(251, 191, 36, 0.32), transparent 55%)',
+        tagline: 'Season 1 & 2',
+        overview: 'In a ruined and toxic future, thousands live in a giant silo deep underground with no knowledge of why it was built.'
+      }
+    ];
+
+    // --- State ---
+    let activePrimaryTab = 'List';
+    let activeStatusTab = 'All';
+    let viewMode = 'grid'; // 'grid' | 'list'
+    let searchQuery = '';
+    let sortMode = 'recent'; // 'recent' | 'rating' | 'title'
+    let selectedItemId = null;
+
+    const PRIMARY_TABS = ['List', 'Favorites', 'History', 'Downloads'];
+    const STATUS_TABS = ['All', 'Watching', 'Completed', 'On Hold', 'Plan to Watch'];
+
+    function getTabCount(tab) {
+      if (tab === 'List') return LIBRARY_ITEMS.length;
+      if (tab === 'Favorites') return LIBRARY_ITEMS.filter(i => i.favorite).length;
+      if (tab === 'History') return LIBRARY_ITEMS.filter(i => i.inHistory).length;
+      if (tab === 'Downloads') return LIBRARY_ITEMS.filter(i => i.downloaded).length;
+      return 0;
+    }
+
+    function getFilteredItems() {
+      let items = [...LIBRARY_ITEMS];
+      if (activePrimaryTab === 'Favorites') items = items.filter(i => i.favorite);
+      if (activePrimaryTab === 'History') items = items.filter(i => i.inHistory);
+      if (activePrimaryTab === 'Downloads') items = items.filter(i => i.downloaded);
+
+      if (activeStatusTab !== 'All') {
+        items = items.filter(i => i.status === activeStatusTab);
+      }
+
+      if (searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase();
+        items = items.filter(i =>
+          i.title.toLowerCase().includes(q) ||
+          i.genre.toLowerCase().includes(q) ||
+          i.type.toLowerCase().includes(q)
+        );
+      }
+
+      if (sortMode === 'recent') items.sort((a, b) => b.addedOrder - a.addedOrder);
+      if (sortMode === 'rating') items.sort((a, b) => b.rating - a.rating);
+      if (sortMode === 'title') items.sort((a, b) => a.title.localeCompare(b.title));
+
+      return items;
+    }
+
+    // --- Render Functions ---
+    function renderPrimaryTabs() {
+      const el = document.getElementById('primaryTabs');
+      el.innerHTML = PRIMARY_TABS.map(tab => {
+        const active = tab === activePrimaryTab;
+        const count = getTabCount(tab);
+        return `
+          <button
+            onclick="setPrimaryTab('${tab}')"
+            class="shrink-0 px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all duration-200 flex items-center gap-1 ${
+              active
+                ? 'bg-white text-black shadow-sm'
+                : 'text-white/65 hover:text-white'
+            }"
+          >
+            <span>${tab}</span>
+            <span class="${active ? 'text-black/60' : 'text-white/35'} text-[11px]">${count}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderStatusTabs() {
+      const el = document.getElementById('statusTabs');
+      el.innerHTML = STATUS_TABS.map(tab => {
+        const active = tab === activeStatusTab;
+        return `
+          <button
+            onclick="setStatusTab('${tab}')"
+            class="relative shrink-0 pb-2.5 text-[13px] font-semibold transition-colors ${
+              active ? 'text-white' : 'text-white/45 hover:text-white/75'
+            }"
+          >
+            ${tab}
+            ${active ? `<span class="absolute bottom-0 left-0 right-0 h-[2.5px] rounded-full accent-bg"></span>` : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderContinueStrip() {
+      const section = document.getElementById('continueSection');
+      const strip = document.getElementById('continueStrip');
+      const showContinue = activePrimaryTab === 'List' && activeStatusTab === 'All' && !searchQuery.trim();
+      section.classList.toggle('hidden', !showContinue);
+      if (!showContinue) return;
+
+      const watching = LIBRARY_ITEMS.filter(i => i.status === 'Watching').slice(0, 3);
+      strip.innerHTML = watching.map(item => `
+        <button
+          onclick="openSheet(${item.id})"
+          class="ios-press shrink-0 w-[238px] text-left rounded-2xl overflow-hidden relative poster-grain border border-white/10"
+          style="background: ${item.art};"
+        >
+          <div class="absolute inset-0" style="background: ${item.orb};"></div>
+          <div class="relative z-10 p-3 flex flex-col justify-between h-[126px] bg-gradient-to-t from-black/85 via-black/25 to-transparent">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/50 backdrop-blur-md text-white/90 border border-white/10">
+                ${item.type}
+              </span>
+              <span class="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center shadow-lg">
+                <svg class="w-3.5 h-3.5 ml-0.5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              </span>
+            </div>
+            <div>
+              <h3 class="text-[14px] font-bold text-white leading-tight truncate">${item.title}</h3>
+              <p class="text-[11px] text-white/65 font-medium mt-0.5">${item.episodeTag}</p>
+              <!-- Thin Accent Progress Bar -->
+              <div class="w-full h-[3px] rounded-full bg-white/20 mt-2 overflow-hidden">
+                <div class="h-full rounded-full accent-bg" style="width: ${item.progress}%;"></div>
+              </div>
+            </div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function renderLibrary() {
+      const container = document.getElementById('libraryContainer');
+      const empty = document.getElementById('emptyState');
+      const items = getFilteredItems();
+
+      document.getElementById('gridHeading').textContent =
+        activeStatusTab === 'All' ? `${activePrimaryTab}` : `${activeStatusTab}`;
+      document.getElementById('resultCount').textContent =
+        `${items.length} ${items.length === 1 ? 'title' : 'titles'}`;
+
+      if (!items.length) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      if (viewMode === 'grid') {
+        container.className = 'grid grid-cols-3 gap-2.5';
+        container.innerHTML = items.map(item => `
+          <button onclick="openSheet(${item.id})" class="ios-press text-left group">
+            <div
+              class="relative aspect-[2/3] w-full rounded-[16px] overflow-hidden poster-grain border border-white/10 shadow-lg flex flex-col justify-between p-2"
+              style="background: ${item.art};"
+            >
+              <div class="absolute inset-0" style="background: ${item.orb};"></div>
+
+              <!-- Top Badges -->
+              <div class="relative z-10 flex items-start justify-between">
+                <span class="px-1.5 py-0.5 rounded-md bg-black/55 backdrop-blur-md text-[9.5px] font-bold text-amber-300 border border-white/10">
+                  ★ ${item.rating.toFixed(1)}
+                </span>
+                ${item.favorite ? `
+                  <span class="w-5 h-5 rounded-full bg-black/55 backdrop-blur-md flex items-center justify-center text-rose-400">
+                    <svg class="w-3 h-3 fill-current" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5A5.5 5.5 0 0 1 7.5 3c1.74 0 3.41.81 4.5 2.09A5.99 5.99 0 0 1 16.5 3 5.5 5.5 0 0 1 22 8.5c0 3.78-3.4 6.86-8.55 11.54z"/></svg>
+                  </span>
+                ` : ''}
+              </div>
+
+              <!-- Bottom Title Art -->
+              <div class="relative z-10 bg-gradient-to-t from-black/85 via-black/40 to-transparent -mx-2 -mb-2 px-2 pb-2 pt-8">
+                <p class="text-[9px] font-semibold uppercase tracking-wider text-white/55">${item.type}</p>
+                <p class="text-[11.5px] font-extrabold text-white leading-tight line-clamp-2">${item.title}</p>
+                ${item.progress > 0 && item.progress < 100 ? `
+                  <div class="w-full h-[2.5px] rounded-full bg-white/20 mt-1.5 overflow-hidden">
+                    <div class="h-full accent-bg rounded-full" style="width:${item.progress}%"></div>
+                  </div>
+                ` : item.progress === 100 ? `
+                  <span class="inline-block mt-1 text-[9px] font-bold accent-text">✓ Watched</span>
+                ` : ''}
+              </div>
+            </div>
+            <p class="text-[11.5px] font-semibold text-white/90 mt-1.5 truncate">${item.title}</p>
+            <p class="text-[10px] text-white/45 truncate">${item.year} • ${item.status}</p>
+          </button>
+        `).join('');
+      } else {
+        container.className = 'flex flex-col gap-2.5';
+        container.innerHTML = items.map(item => `
+          <button
+            onclick="openSheet(${item.id})"
+            class="ios-press ios-glass-light w-full rounded-2xl p-2.5 flex items-center gap-3 text-left"
+          >
+            <div
+              class="relative w-14 h-[78px] shrink-0 rounded-xl overflow-hidden poster-grain border border-white/10"
+              style="background: ${item.art};"
+            >
+              <div class="absolute inset-0" style="background: ${item.orb};"></div>
+              <span class="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/60 text-[8.5px] font-bold text-amber-300">★ ${item.rating.toFixed(1)}</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h3 class="text-[14px] font-bold text-white truncate">${item.title}</h3>
+                ${item.downloaded ? `<span class="w-1.5 h-1.5 rounded-full accent-bg shrink-0" title="Downloaded"></span>` : ''}
+              </div>
+              <p class="text-[11.5px] text-white/50 truncate mt-0.5">${item.year} • ${item.type} • ${item.genre}</p>
+              <div class="flex items-center gap-2 mt-2">
+                <span class="px-2 py-0.5 rounded-full bg-white/8 text-[10px] font-semibold text-white/80">${item.status}</span>
+                <span class="text-[10.5px] text-white/45 truncate">${item.episodeTag}</span>
+              </div>
+            </div>
+            <svg class="w-4 h-4 text-white/30 shrink-0 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+        `).join('');
+      }
+    }
+
+    function renderAll() {
+      renderPrimaryTabs();
+      renderStatusTabs();
+      renderContinueStrip();
+      renderLibrary();
+    }
+
+    // --- Interactions ---
+    function setPrimaryTab(tab) {
+      activePrimaryTab = tab;
+      renderAll();
+    }
+
+    function setStatusTab(tab) {
+      activeStatusTab = tab;
+      renderAll();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      const g = document.getElementById('btnGrid');
+      const l = document.getElementById('btnList');
+      if (mode === 'grid') {
+        g.className = 'w-8 h-7 rounded-full flex items-center justify-center transition-all duration-200 bg-white text-black shadow-sm';
+        l.className = 'w-8 h-7 rounded-full flex items-center justify-center transition-all duration-200 text-white/60 hover:text-white';
+      } else {
+        l.className = 'w-8 h-7 rounded-full flex items-center justify-center transition-all duration-200 bg-white text-black shadow-sm';
+        g.className = 'w-8 h-7 rounded-full flex items-center justify-center transition-all duration-200 text-white/60 hover:text-white';
+      }
+      renderLibrary();
+    }
+
+    function handleSearch(val) {
+      searchQuery = val;
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !val);
+      renderContinueStrip();
+      renderLibrary();
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      handleSearch('');
+    }
+
+    function cycleSort() {
+      const order = ['recent', 'rating', 'title'];
+      const labels = {
+        recent: 'Sorted by Recently Added',
+        rating: 'Sorted by Highest Rated',
+        title: 'Sorted by A–Z Title'
+      };
+      sortMode = order[(order.indexOf(sortMode) + 1) % order.length];
+      document.getElementById('sortLabel').textContent = labels[sortMode];
+      renderLibrary();
+      showToast(labels[sortMode]);
+    }
+
+    function cycleAccent() {
+      accentIndex = (accentIndex + 1) % ACCENTS.length;
+      const a = ACCENTS[accentIndex];
+      document.documentElement.style.setProperty('--accent', a.hex);
+      document.documentElement.style.setProperty('--accent-rgb', a.rgb);
+      document.getElementById('accentName').textContent = a.name;
+      showToast(`Accent: ${a.name}`);
+    }
+
+    // --- Bottom Sheet ---
+    function openSheet(id) {
+      const item = LIBRARY_ITEMS.find(i => i.id === id);
+      if (!item) return;
+      selectedItemId = id;
+
+      const content = document.getElementById('sheetContent');
+      content.innerHTML = `
+        <div class="flex gap-4 items-start mb-4">
+          <div class="relative w-20 h-[116px] shrink-0 rounded-2xl overflow-hidden poster-grain border border-white/15 shadow-lg" style="background:${item.art}">
+            <div class="absolute inset-0" style="background:${item.orb}"></div>
+          </div>
+          <div class="flex-1 min-w-0 pt-1">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold text-white/85">${item.type}</span>
+              <span class="text-[11px] font-bold text-amber-300">★ ${item.rating.toFixed(1)}</span>
+              <span class="text-[11px] text-white/45">${item.year}</span>
+            </div>
+            <h2 class="text-[20px] font-extrabold tracking-tight text-white leading-tight">${item.title}</h2>
+            <p class="text-[12px] accent-text font-semibold mt-0.5">${item.tagline}</p>
+            <p class="text-[12px] text-white/50 mt-1">${item.genre}</p>
+          </div>
+        </div>
+
+        <p class="text-[13px] text-white/70 leading-relaxed mb-5">${item.overview}</p>
+
+        <div class="flex items-center gap-2.5">
+          <button onclick="showToast('Playing ${item.title.replace(/'/g, "\\'")}...'); closeSheet();" class="ios-press flex-1 h-12 rounded-full bg-white text-black font-bold text-[14px] flex items-center justify-center gap-2 shadow-lg">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span>${item.progress > 0 && item.progress < 100 ? 'Resume' : 'Play'}</span>
+          </button>
+
+          <button onclick="toggleFavorite(${item.id})" class="ios-press w-12 h-12 rounded-full ios-glass-light flex items-center justify-center ${item.favorite ? 'text-rose-400' : 'text-white/80'}">
+            <svg class="w-5 h-5 ${item.favorite ? 'fill-current' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+          </button>
+
+          <button onclick="removeItem(${item.id})" class="ios-press w-12 h-12 rounded-full ios-glass-light flex items-center justify-center text-white/60 hover:text-rose-400">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+              <path d="M10 11v6M14 11v6"/>
+            </svg>
+          </button>
+        </div>
+      `;
+
+      const sheet = document.getElementById('detailSheet');
+      sheet.classList.remove('sheet-closed');
+      sheet.classList.add('sheet-open');
+    }
+
+    function closeSheet() {
+      const sheet = document.getElementById('detailSheet');
+      sheet.classList.remove('sheet-open');
+      sheet.classList.add('sheet-closed');
+    }
+
+    function toggleFavorite(id) {
+      const item = LIBRARY_ITEMS.find(i => i.id === id);
+      if (!item) return;
+      item.favorite = !item.favorite;
+      renderAll();
+      openSheet(id);
+      showToast(item.favorite ? 'Added to Favorites' : 'Removed from Favorites');
+    }
+
+    function removeItem(id) {
+      LIBRARY_ITEMS = LIBRARY_ITEMS.filter(i => i.id !== id);
+      closeSheet();
+      renderAll();
+      showToast('Removed from Library');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 1800);
+    }
+
+    // Initialize
+    renderAll();
+  </script>
+</body>
+</html>

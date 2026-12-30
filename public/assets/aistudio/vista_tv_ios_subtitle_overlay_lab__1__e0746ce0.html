@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vista TV — iOS Subtitle Overlay Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --accent: #0A84FF;
+      --accent-soft: rgba(10, 132, 255, 0.16);
+      --accent-contrast: #FFFFFF;
+      --ios-bg: #000000;
+      --ios-sheet: rgba(18, 18, 20, 0.94);
+      --ios-group: #1C1C1E;
+      --ios-group-elev: #2C2C2E;
+      --ios-hairline: rgba(255, 255, 255, 0.06);
+      --ios-label-2: rgba(235, 235, 245, 0.6);
+      --ios-label-3: rgba(235, 235, 245, 0.36);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+      background: radial-gradient(circle at top, #121318 0%, #050507 52%, #000000 100%);
+      color: #FFFFFF;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Smooth slim scrollbars */
+    .ios-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .ios-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .ios-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+
+    /* Backdrop scenes */
+    .scene-dark {
+      background:
+        radial-gradient(circle at 20% 25%, rgba(10, 132, 255, 0.18), transparent 48%),
+        radial-gradient(circle at 80% 20%, rgba(191, 90, 242, 0.14), transparent 46%),
+        radial-gradient(circle at 50% 85%, rgba(15, 23, 42, 0.85), transparent 60%),
+        linear-gradient(145deg, #090b10 0%, #12131a 50%, #050507 100%);
+    }
+    .scene-bright {
+      background:
+        radial-gradient(circle at 25% 22%, rgba(253, 224, 71, 0.38), transparent 50%),
+        radial-gradient(circle at 75% 30%, rgba(125, 211, 252, 0.42), transparent 48%),
+        linear-gradient(155deg, #64748b 0%, #94a3b8 42%, #334155 100%);
+    }
+
+    /* Floating iOS AMOLED Overlay Card — no extra thick inner borders */
+    .ios-overlay {
+      background: var(--ios-sheet);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.82);
+    }
+
+    /* iOS Grouped Card */
+    .ios-group {
+      background: var(--ios-group);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .ios-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 11px 14px;
+      text-align: left;
+      transition: background 0.14s ease;
+      position: relative;
+      background: transparent;
+      border: none;
+      color: #FFFFFF;
+      cursor: pointer;
+    }
+    .ios-row:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .ios-row:active {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .ios-row + .ios-row::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 14px;
+      right: 14px;
+      height: 0.5px;
+      background: var(--ios-hairline);
+    }
+
+    /* iOS Segmented Control */
+    .ios-segmented {
+      background: rgba(118, 118, 128, 0.24);
+      border-radius: 10px;
+      padding: 2px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+    .ios-seg-btn {
+      min-height: 30px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(235, 235, 245, 0.72);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    .ios-seg-btn.active {
+      background: #636366;
+      color: #FFFFFF;
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    /* iOS Range Slider */
+    input[type="range"].ios-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].ios-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].ios-slider::-webkit-slider-thumb:active {
+      transform: scale(1.1);
+    }
+
+    /* Accent Dots */
+    .accent-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .accent-dot.active {
+      border-color: #FFFFFF;
+      transform: scale(1.14);
+    }
+
+    /* Preview Screen */
+    .live-preview-box {
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 25% 20%, rgba(10, 132, 255, 0.24), transparent 55%),
+        radial-gradient(circle at 80% 80%, rgba(48, 209, 88, 0.12), transparent 52%),
+        linear-gradient(160deg, #111827 0%, #090c14 55%, #000000 100%);
+    }
+    .live-preview-box.bright {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.45), transparent 50%),
+        linear-gradient(160deg, #94a3b8 0%, #cbd5e1 45%, #475569 100%);
+    }
+
+    /* Visual Aa Preset & Font Cards */
+    .aa-card {
+      background: var(--ios-group);
+      border: 1.5px solid transparent;
+      border-radius: 12px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .aa-card:hover {
+      background: var(--ios-group-elev);
+    }
+    .aa-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Slide Transition */
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .slide-in {
+      animation: slideInRight 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Download Spinner */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: rgba(28, 28, 30, 0.96);
+      color: #FFFFFF;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 80;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center px-3 sm:px-5 py-4">
+
+  <!-- SLIM TOP TOOLBAR (Outside Phone Frame) -->
+  <header class="w-full max-w-[980px] flex flex-wrap items-center justify-between gap-2.5 mb-4 px-3.5 py-2.5 rounded-2xl" style="background: rgba(28, 28, 30, 0.9); border: 1px solid rgba(255,255,255,0.06);">
+    <div class="flex items-center gap-2.5">
+      <div class="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs" style="background: var(--accent); color: var(--accent-contrast);">V</div>
+      <span class="text-sm font-semibold tracking-tight">Vista TV · iOS Subtitle Overlay Lab</span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Backdrop Toggle -->
+      <button id="btnBackdrop" onclick="toggleBackdrop()" class="px-3 py-1 rounded-lg text-xs font-medium transition-all" style="background: rgba(255,255,255,0.09); color: #FFFFFF;">
+        Backdrop: Dark
+      </button>
+
+      <!-- Accent Dots -->
+      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg" style="background: rgba(0,0,0,0.45);">
+        <button class="accent-dot active" data-color="#0A84FF" data-soft="rgba(10,132,255,0.16)" data-contrast="#FFFFFF" style="background:#0A84FF" title="iOS Blue"></button>
+        <button class="accent-dot" data-color="#32ADE6" data-soft="rgba(50,173,230,0.16)" data-contrast="#000000" style="background:#32ADE6" title="Cyan"></button>
+        <button class="accent-dot" data-color="#30D158" data-soft="rgba(48,209,88,0.16)" data-contrast="#000000" style="background:#30D158" title="Green"></button>
+        <button class="accent-dot" data-color="#FFD60A" data-soft="rgba(255,214,10,0.16)" data-contrast="#000000" style="background:#FFD60A" title="Amber"></button>
+        <button class="accent-dot" data-color="#FFFFFF" data-soft="rgba(255,255,255,0.14)" data-contrast="#000000" style="background:#FFFFFF" title="White"></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- PHONE / PLAYER STAGE -->
+  <main id="stage" class="relative w-full max-w-[420px] min-h-[760px] transition-all duration-300 rounded-[28px] overflow-hidden scene-dark flex items-center justify-center p-2.5 sm:p-4" style="box-shadow: 0 32px 90px rgba(0,0,0,0.85); border: 1px solid rgba(255,255,255,0.08);">
+    <!-- Subtle player bar underneath -->
+    <div class="absolute inset-0 pointer-events-none select-none opacity-45">
+      <div class="absolute top-3.5 left-4 flex items-center gap-2 text-xs font-medium text-white/90">
+        <span class="px-1.5 py-0.5 rounded bg-white/15 text-[10px]">1080p</span>
+        <span>Spider-Man: Brand New Day</span>
+      </div>
+      <div class="absolute bottom-3 left-4 right-4 flex items-center gap-2.5 text-[10px] text-white/70">
+        <span>29:33</span>
+        <div class="flex-1 h-[3px] rounded-full bg-white/20 overflow-hidden">
+          <div class="h-full w-1/4 rounded-full" style="background: var(--accent);"></div>
+        </div>
+        <span>2:25:00</span>
+      </div>
+    </div>
+
+    <div class="absolute inset-0 bg-black/45 pointer-events-none"></div>
+
+    <!-- FLOATING iOS OVERLAY -->
+    <section id="overlay" class="relative z-10 w-full ios-overlay flex flex-col overflow-hidden transition-all duration-300"></section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // ---------------------------------------------------------
+    // DATA
+    // ---------------------------------------------------------
+    const LANGUAGES = [
+      { code: 'en', name: 'English', flag: '🇺🇸', count: 5 },
+      { code: 'hi', name: 'Hindi', flag: '🇮🇳', count: 3 },
+      { code: 'es', name: 'Spanish', flag: '🇪🇸', count: 2 },
+      { code: 'fr', name: 'French', flag: '🇫🇷', count: 2 },
+      { code: 'ja', name: 'Japanese', flag: '🇯🇵', count: 2 },
+      { code: 'ko', name: 'Korean', flag: '🇰🇷', count: 2 },
+      { code: 'ar', name: 'Arabic', flag: '🇸🇦', count: 2 },
+      { code: 'ur', name: 'Urdu', flag: '🇵🇰', count: 1 },
+      { code: 'bn', name: 'Bangla', flag: '🇧🇩', count: 1 },
+      { code: 'de', name: 'German', flag: '🇩🇪', count: 2 },
+      { code: 'pt', name: 'Portuguese', flag: '🇧🇷', count: 2 }
+    ];
+
+    const SUBTITLES_BY_LANG = {
+      en: [
+        { id: 'en-1', addon: 'OpenSubtitles v3', file: 'Spider-Man.Brand.New.Day.2026.1080p.WEB-DL.srt', downloads: '100.5k', tag: 'Trusted', downloaded: true },
+        { id: 'en-2', addon: 'OpenSubtitles v3', file: 'Spider-Man.BND.2026.1080p.SDH.HI.srt', downloads: '23.4k', tag: 'Hearing', downloaded: false },
+        { id: 'en-3', addon: 'CNCVerse Bridge · OTT', file: 'Spider-Man.Brand.New.Day.2026.en.vtt', downloads: '42.1k', tag: 'Official', downloaded: false },
+        { id: 'en-4', addon: 'CNCVerse Bridge · OTT', file: 'Spider-Man.BND.2026.IMAX.en.srt', downloads: '14.8k', tag: 'Verified', downloaded: false },
+        { id: 'en-5', addon: 'PenguPlay', file: 'SpiderMan.BND.2026.2160p.MA.WEB.srt', downloads: '9.2k', tag: 'Trusted', downloaded: false }
+      ],
+      hi: [
+        { id: 'hi-1', addon: 'OpenSubtitles v3', file: 'Spider-Man.BND.2026.Hindi.Synced.1080p.srt', downloads: '38.9k', tag: 'Trusted', downloaded: false },
+        { id: 'hi-2', addon: 'CNCVerse Bridge · OTT', file: 'Spider-Man.Brand.New.Day.2026.hi.vtt', downloads: '18.2k', tag: 'Official', downloaded: false },
+        { id: 'hi-3', addon: 'PenguPlay', file: 'SpiderMan.BND.2026.Hindi.WEB-DL.srt', downloads: '6.4k', tag: 'Verified', downloaded: false }
+      ],
+      es: [
+        { id: 'es-1', addon: 'OpenSubtitles v3', file: 'Spider-Man.BND.2026.ES.LatAm.WEB-DL.srt', downloads: '19.8k', tag: 'Trusted', downloaded: false },
+        { id: 'es-2', addon: 'CNCVerse Bridge · OTT', file: 'Spider-Man.Brand.New.Day.2026.es.srt', downloads: '7.5k', tag: 'Official', downloaded: false }
+      ],
+      fr: [
+        { id: 'fr-1', addon: 'OpenSubtitles v3', file: 'Spider-Man.BND.2026.FR.1080p.WEB.srt', downloads: '12.1k', tag: 'Trusted', downloaded: false },
+        { id: 'fr-2', addon: 'CNCVerse Bridge · OTT', file: 'Spider-Man.Brand.New.Day.2026.fr.vtt', downloads: '4.9k', tag: 'Official', downloaded: false }
+      ],
+      ja: [
+        { id: 'ja-1', addon: 'OpenSubtitles v3', file: 'Spider-Man.BND.2026.JA.WEB-DL.srt', downloads: '8.4k', tag: 'Trusted', downloaded: false },
+        { id: 'ja-2', addon: 'PenguPlay', file: 'SpiderMan.BND.2026.JA.Official.vtt', downloads: '3.1k', tag: 'Official', downloaded: false }
+      ],
+      ko: [
+        { id: 'ko-1', addon: 'OpenSubtitles v3', file: 'Spider-Man.BND.2026.KO.1080p.WEBRip.srt', downloads: '7.1k', tag: 'Trusted', downloaded: false },
+        { id: 'ko-2', addon: 'CNCVerse Bridge · OTT', file: 'Spider-Man.Brand.New.Day.2026.ko.srt', downloads: '2.8k', tag: 'Verified', downloaded: false }
+      ],
+      ar: [
+        { id: 'ar-1', addon: 'OpenSubtitles v3', file: 'Spider-Man.BND.2026.AR.Synced.srt', downloads: '11.8k', tag: 'Trusted', downloaded: false },
+        { id: 'ar-2', addon: 'CNCVerse Bridge · OTT', file: 'Spider-Man.Brand.New.Day.2026.ar.vtt', downloads: '5.3k', tag: 'Official', downloaded: false }
+      ],
+      ur: [
+        { id: 'ur-1', addon: 'OpenSubtitles v3', file: 'Spider-Man.BND.2026.Urdu.WEB-DL.srt', downloads: '4.6k', tag: 'Trusted', downloaded: false }
+      ],
+      bn: [
+        { id: 'bn-1', addon: 'OpenSubtitles v3', file: 'Spider-Man.BND.2026.Bangla.1080p.srt', downloads: '3.9k', tag: 'Trusted', downloaded: false }
+      ],
+      de: [
+        { id: 'de-1', addon: 'OpenSubtitles v3', file: 'Spider-Man.BND.2026.DE.GER.WEB.srt', downloads: '5.6k', tag: 'Trusted', downloaded: false },
+        { id: 'de-2', addon: 'PenguPlay', file: 'SpiderMan.BND.2026.DE.HD.srt', downloads: '1.9k', tag: 'Verified', downloaded: false }
+      ],
+      pt: [
+        { id: 'pt-1', addon: 'OpenSubtitles v3', file: 'Spider-Man.BND.2026.PT-BR.WEB-DL.srt', downloads: '14.2k', tag: 'Trusted', downloaded: false },
+        { id: 'pt-2', addon: 'CNCVerse Bridge · OTT', file: 'Spider-Man.Brand.New.Day.2026.pt.vtt', downloads: '5.1k', tag: 'Official', downloaded: false }
+      ]
+    };
+
+    const PRESETS = [
+      { id: 'standard', label: 'Standard', color: '#FFFFFF', edge: 'shadow', bgOpacity: 0 },
+      { id: 'outline', label: 'Outline', color: '#FFFFFF', edge: 'outline', bgOpacity: 0 },
+      { id: 'shadow', label: 'Shadow', color: '#FFFFFF', edge: 'shadow', bgOpacity: 25 },
+      { id: 'yellow', label: 'Yellow', color: '#FFD60A', edge: 'outline', bgOpacity: 0 },
+      { id: 'thick', label: 'Thick', color: '#FFFFFF', edge: 'both', bgOpacity: 55 }
+    ];
+
+    const FONTS = [
+      { id: 'default', label: 'Default', css: '-apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif' },
+      { id: 'serif', label: 'Serif', css: 'Georgia, "Times New Roman", serif' },
+      { id: 'mono', label: 'Mono', css: 'ui-monospace, SFMono-Regular, Menlo, monospace' },
+      { id: 'casual', label: 'Casual', css: '"Comic Sans MS", "Chalkboard SE", cursive, sans-serif' },
+      { id: 'condensed', label: 'Condensed', css: '"Arial Narrow", Impact, sans-serif' },
+      { id: 'jakarta', label: 'Jakarta', css: '"Plus Jakarta Sans", "Inter", system-ui, sans-serif' },
+      { id: 'rounded', label: 'Rounded', css: 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif' },
+      { id: 'jetbrains', label: 'JetBrains', css: '"JetBrains Mono", ui-monospace, monospace' }
+    ];
+
+    const TEXT_SWATCHES = ['#FFFFFF', '#FFE66D', '#7CE8FF', '#8CE99A', '#FFA8C5', '#FFB347', '#D1D1D6', '#FF6B6B'];
+    const DARK_SWATCHES = ['#000000', '#48484A', '#1B2E4B', '#4A1F40', '#13402A', '#FFFFFF'];
+
+    const state = {
+      brightBackdrop: false,
+      tab: 'tracks', // 'tracks' | 'style' | 'sync'
+      selectedLangCode: null, // null = Level 1 language list, 'en' = Level 2 drill-down
+      styleSubPage: null, // null = main Style menu | 'font' | 'size' | 'spacing' | 'edge' | 'outline' | 'shadow' | 'bg' | 'position'
+      activeTrackId: 'en-1', // 'off' | track id
+      downloadingId: null,
+      delay: 0.0,
+      style: {
+        font: 'default',
+        size: 100,
+        textOpacity: 100,
+        color: '#FFFFFF',
+        letterSpacing: 0.00,
+        lineSpacing: 100,
+        align: 'center', // 'left' | 'center' | 'right'
+        wrapWidth: 90,
+        edge: 'outline', // 'none' | 'outline' | 'shadow' | 'raised' | 'both'
+        outlineThickness: 40,
+        outlineOpacity: 100,
+        outlineColor: '#000000',
+        shadowIntensity: 0,
+        shadowOffsetX: 40,
+        shadowOffsetY: 40,
+        shadowSoftness: 30,
+        shadowColor: '#000000',
+        bgMode: 'each', // 'each' | 'one'
+        bgOpacity: 0,
+        bgRadius: 25,
+        bgColor: '#000000',
+        positionAnchor: 'bottom', // 'bottom' | 'middle' | 'top'
+        bottomPct: 2 // 0% to 45%
+      }
+    };
+
+    // ---------------------------------------------------------
+    // HELPERS
+    // ---------------------------------------------------------
+    function hexToRgba(hex, alpha01) {
+      if (!hex || hex[0] !== '#') return `rgba(0,0,0,${alpha01})`;
+      const h = hex.length === 4
+        ? `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`
+        : hex;
+      const r = parseInt(h.slice(1, 3), 16) || 0;
+      const g = parseInt(h.slice(3, 5), 16) || 0;
+      const b = parseInt(h.slice(5, 7), 16) || 0;
+      return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha01)).toFixed(2)})`;
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    function findTrackById(id) {
+      for (const code of Object.keys(SUBTITLES_BY_LANG)) {
+        const found = SUBTITLES_BY_LANG[code].find(t => t.id === id);
+        if (found) return { ...found, langCode: code, lang: LANGUAGES.find(l => l.code === code) };
+      }
+      return null;
+    }
+
+    function getAllDownloadedTracks() {
+      const out = [];
+      for (const code of Object.keys(SUBTITLES_BY_LANG)) {
+        const lang = LANGUAGES.find(l => l.code === code);
+        SUBTITLES_BY_LANG[code].forEach(t => {
+          if (t.downloaded) out.push({ ...t, langCode: code, lang });
+        });
+      }
+      return out;
+    }
+
+    function getStatusSubtitleText() {
+      if (state.activeTrackId === 'off') return 'Off · Subtitles hidden';
+      const t = findTrackById(state.activeTrackId);
+      if (t) return `${t.lang.flag} ${t.lang.name} · ${t.addon}`;
+      return 'English';
+    }
+
+    function getPreviewSubtitleStyle() {
+      const s = state.style;
+      const font = FONTS.find(f => f.id === s.font) || FONTS[0];
+      const px = Math.round(13.5 * (s.size / 100));
+      const textCol = hexToRgba(s.color, s.textOpacity / 100);
+      const outW = (s.outlineThickness / 40) * 1.1;
+      const outCol = hexToRgba(s.outlineColor, s.outlineOpacity / 100);
+      const shAlpha = s.shadowIntensity / 100;
+      const shX = (s.shadowOffsetX / 100) * 4;
+      const shY = (s.shadowOffsetY / 100) * 4;
+      const shBlur = (s.shadowSoftness / 100) * 10;
+      const shCol = hexToRgba(s.shadowColor, shAlpha);
+
+      const parts = [];
+      if (s.edge === 'outline' || s.edge === 'both') {
+        const w = outW.toFixed(2);
+        parts.push(`-${w}px -${w}px 0 ${outCol}`, `${w}px -${w}px 0 ${outCol}`, `-${w}px ${w}px 0 ${outCol}`, `${w}px ${w}px 0 ${outCol}`);
+      }
+      if (s.edge === 'raised') {
+        parts.push(`0 1.5px 0 ${hexToRgba('#000000', 0.85)}`, `0 3px 4px ${hexToRgba('#000000', 0.65)}`);
+      }
+      if (s.edge === 'shadow' || s.edge === 'both' || s.shadowIntensity > 0) {
+        if (shAlpha > 0) {
+          parts.push(`${shX.toFixed(1)}px ${shY.toFixed(1)}px ${shBlur.toFixed(1)}px ${shCol}`);
+        } else if (s.edge === 'shadow' || s.edge === 'both') {
+          parts.push(`0 2px 6px rgba(0,0,0,0.85)`);
+        }
+      }
+
+      const alignItems = s.align === 'left' ? 'flex-start' : s.align === 'right' ? 'flex-end' : 'center';
+      return {
+        textCss: `
+          font-family: ${font.css};
+          font-size: ${px}px;
+          color: ${textCol};
+          letter-spacing: ${Number(s.letterSpacing).toFixed(2)}em;
+          line-height: ${(s.lineSpacing / 100) * 1.25};
+          text-align: ${s.align};
+          text-shadow: ${parts.length ? parts.join(', ') : 'none'};
+          width: 100%;
+          max-width: ${s.wrapWidth}%;
+        `,
+        alignItems
+      };
+    }
+
+    function buildSubtitleSampleHTML() {
+      const s = state.style;
+      const { textCss, alignItems } = getPreviewSubtitleStyle();
+      const bg = s.bgOpacity > 0 ? hexToRgba(s.bgColor, s.bgOpacity / 100) : 'transparent';
+      const radiusPx = Math.round((s.bgRadius / 100) * 18);
+      if (s.bgMode === 'one') {
+        return `
+          <div style="${textCss}; background:${bg}; border-radius:${radiusPx}px; padding:${s.bgOpacity > 0 ? '4px 10px' : '0'};">
+            <div>Subtitles will look like this</div>
+            <div>and this is the second line</div>
+          </div>
+        `;
+      }
+      return `
+        <div style="${textCss}; display:flex; flex-direction:column; align-items:${alignItems}; gap:2px;">
+          <span style="background:${bg}; border-radius:${radiusPx}px; padding:${s.bgOpacity > 0 ? '2px 8px' : '0'};">Subtitles will look like this</span>
+          <span style="background:${bg}; border-radius:${radiusPx}px; padding:${s.bgOpacity > 0 ? '2px 8px' : '0'};">and this is the second line</span>
+        </div>
+      `;
+    }
+
+    function getPreviewAnchorStyle() {
+      const s = state.style;
+      const bottomPx = 2 + Math.round((s.bottomPct / 45) * 62);
+      if (s.positionAnchor === 'top') {
+        return `top: ${Math.max(24, bottomPx)}px; bottom: auto;`;
+      }
+      if (s.positionAnchor === 'middle') {
+        return `top: 50%; bottom: auto; transform: translateY(-50%);`;
+      }
+      return `bottom: ${bottomPx}px; top: auto;`;
+    }
+
+    function buildLivePreviewHTML(heightClass) {
+      const s = state.style;
+      const badgeLabel = s.positionAnchor === 'bottom'
+        ? `Bottom ${s.bottomPct}%`
+        : s.positionAnchor === 'middle' ? 'Middle' : 'Top';
+      return `
+        <div class="live-preview-box ${state.brightBackdrop ? 'bright' : ''} w-full ${heightClass}">
+          <div class="absolute top-2 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+            <span class="text-[10px] font-semibold tracking-wider uppercase px-1.5 py-0.5 rounded bg-black/40 text-white/80">Live Preview</span>
+            <span id="previewBottomBadge" class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-black/40 text-white/80">${badgeLabel}</span>
+          </div>
+          <div id="previewSubtitleAnchor" class="absolute left-2.5 right-2.5 flex justify-center transition-all duration-75" style="${getPreviewAnchorStyle()}">
+            ${buildSubtitleSampleHTML()}
+          </div>
+        </div>
+      `;
+    }
+
+    function refreshLivePreviewOnly() {
+      const anchor = document.getElementById('previewSubtitleAnchor');
+      if (anchor) {
+        anchor.style.cssText = getPreviewAnchorStyle();
+        anchor.innerHTML = buildSubtitleSampleHTML();
+      }
+      const badge = document.getElementById('previewBottomBadge');
+      if (badge) {
+        badge.textContent = state.style.positionAnchor === 'bottom'
+          ? `Bottom ${state.style.bottomPct}%`
+          : state.style.positionAnchor === 'middle' ? 'Middle' : 'Top';
+      }
+    }
+
+    function buildSwatchGridHTML(key, currentHex, palette) {
+      return `
+        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+          ${palette.map(hex => `
+            <button onclick="setStyleVal('${key}', '${hex}')" class="w-8 h-8 rounded-full transition transform hover:scale-110" style="background:${hex}; border: 2px solid ${currentHex.toLowerCase() === hex.toLowerCase() ? 'var(--accent)' : 'rgba(255,255,255,0.2)'};"></button>
+          `).join('')}
+          <label class="w-8 h-8 rounded-full cursor-pointer overflow-hidden border border-white/25 flex items-center justify-center" title="Custom Color" style="background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);">
+            <input type="color" value="${currentHex}" onchange="setStyleVal('${key}', this.value)" class="opacity-0 w-0 h-0" />
+          </label>
+        </div>
+      `;
+    }
+
+    function buildSubPageHeaderHTML(title) {
+      return `
+        <div class="flex items-center justify-between px-0.5 mb-1">
+          <button onclick="closeStyleSubPage()" class="flex items-center gap-1 text-[14px] font-medium" style="color: var(--accent);">
+            <span class="text-lg leading-none">‹</span>
+            <span>Style</span>
+          </button>
+          <span class="text-[14px] font-semibold text-white">${title}</span>
+          <span class="w-10"></span>
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // TAB BUILDERS
+    // ---------------------------------------------------------
+    function buildTracksTabHTML() {
+      // LEVEL 2: Dedicated Language Page
+      if (state.selectedLangCode) {
+        const lang = LANGUAGES.find(l => l.code === state.selectedLangCode);
+        const list = SUBTITLES_BY_LANG[lang.code] || [];
+        // Group strictly by addon name
+        const grouped = {};
+        list.forEach(item => {
+          if (!grouped[item.addon]) grouped[item.addon] = [];
+          grouped[item.addon].push(item);
+        });
+
+        return `
+          <div class="slide-in flex flex-col gap-3">
+            <!-- iOS Back Header -->
+            <div class="flex items-center justify-between px-0.5">
+              <button onclick="closeLanguagePage()" class="flex items-center gap-1 text-[14px] font-medium" style="color: var(--accent);">
+                <span class="text-lg leading-none">‹</span>
+                <span>Languages</span>
+              </button>
+              <div class="flex items-center gap-1.5 text-[14px] font-semibold text-white">
+                <span>${lang.flag}</span>
+                <span>${lang.name}</span>
+              </div>
+              <span class="text-[11px] text-white/40">${list.length} files</span>
+            </div>
+
+            <!-- Addon-Grouped Lists -->
+            ${Object.entries(grouped).map(([addonName, items]) => `
+              <div class="flex flex-col gap-1.5">
+                <div class="px-2 text-[11px] font-semibold uppercase tracking-wider" style="color: var(--ios-label-2);">${addonName}</div>
+                <div class="ios-group">
+                  ${items.map(item => {
+                    const isActive = state.activeTrackId === item.id;
+                    const isDownloading = state.downloadingId === item.id;
+                    return `
+                      <div class="ios-row gap-2.5" onclick="handleTrackRowTap('${item.id}')">
+                        <div class="min-w-0 flex-1">
+                          <div class="text-[13px] font-medium text-white truncate">${item.file}</div>
+                          <div class="flex items-center gap-2 mt-0.5 text-[11px]" style="color: var(--ios-label-2);">
+                            <span>↓ ${item.downloads}</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-medium" style="background: rgba(48,209,88,0.14); color: #30D158;">${item.tag}</span>
+                          </div>
+                        </div>
+                        <div class="shrink-0">
+                          ${isDownloading ? `
+                            <div class="px-2.5 py-1.5 rounded-full flex items-center gap-1.5 text-[11px] font-medium bg-white/10">
+                              <div class="spinner"></div>
+                            </div>
+                          ` : item.downloaded ? `
+                            <button onclick="event.stopPropagation(); activateTrack('${item.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition" style="background: ${isActive ? 'var(--accent)' : 'rgba(255,255,255,0.12)'}; color: ${isActive ? 'var(--accent-contrast)' : '#FFFFFF'};">
+                              ${isActive ? '✓ Active' : 'Select'}
+                            </button>
+                          ` : `
+                            <button onclick="event.stopPropagation(); downloadTrack('${item.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition bg-white/12 hover:bg-white/20 text-white">
+                              ↓ Download
+                            </button>
+                          `}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      // LEVEL 1: Clean iOS Country / Language List
+      return `
+        <div class="flex flex-col gap-3">
+          <!-- Off Toggle Row -->
+          <div class="ios-group">
+            <button onclick="activateTrack('off')" class="ios-row">
+              <div class="flex items-center gap-2.5">
+                <span class="text-base">🚫</span>
+                <span class="text-[14px] font-medium">Off</span>
+              </div>
+              ${state.activeTrackId === 'off' ? `<span class="text-sm font-bold" style="color: var(--accent);">✓</span>` : ''}
+            </button>
+          </div>
+
+          <!-- Country / Languages -->
+          <div class="flex flex-col gap-1.5">
+            <div class="px-2 text-[11px] font-semibold uppercase tracking-wider" style="color: var(--ios-label-2);">Online Subtitles by Language</div>
+            <div class="ios-group">
+              ${LANGUAGES.map(l => `
+                <button onclick="openLanguagePage('${l.code}')" class="ios-row">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="text-[17px] leading-none">${l.flag}</span>
+                    <span class="text-[14px] font-medium text-white">${l.name}</span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-[12px] px-2 py-0.5 rounded-full bg-white/8" style="color: var(--ios-label-2);">${l.count}</span>
+                    <span class="text-[16px] leading-none" style="color: var(--ios-label-3);">›</span>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Import Local -->
+          <div class="ios-group">
+            <button onclick="showToast('Opened device file picker (.srt / .vtt)')" class="ios-row">
+              <div class="flex items-center gap-2.5">
+                <span class="text-[14px] font-medium" style="color: var(--accent);">Import From Device (.srt / .vtt)</span>
+              </div>
+              <span class="text-[16px] leading-none" style="color: var(--ios-label-3);">›</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildStyleTabHTML() {
+      const s = state.style;
+      const fontObj = FONTS.find(f => f.id === s.font) || FONTS[0];
+      const edgeLabels = { none: 'None', outline: 'Outline', shadow: 'Shadow', raised: 'Raised', both: 'Outline + shadow' };
+
+      // SUB-PAGE: Font
+      if (state.styleSubPage === 'font') {
+        return `
+          <div class="slide-in flex flex-col gap-3">
+            ${buildSubPageHeaderHTML('Font')}
+            <div class="grid grid-cols-2 gap-2">
+              ${FONTS.map(f => `
+                <button onclick="setStyleVal('font', '${f.id}')" class="aa-card ${s.font === f.id ? 'active' : ''} py-2.5 px-3 flex items-center justify-between">
+                  <span class="text-[14px] font-semibold text-white" style="font-family:${f.css};">${f.label}</span>
+                  <span class="text-[16px] text-white/70" style="font-family:${f.css};">Aa</span>
+                </button>
+              `).join('')}
+            </div>
+            <div class="ios-group">
+              <button onclick="showToast('Import custom font (.ttf / .otf)')" class="ios-row">
+                <span class="text-[14px] font-medium" style="color: var(--accent);">Import font...</span>
+                <span class="text-[16px] leading-none" style="color: var(--ios-label-3);">›</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      // SUB-PAGE: Size & Opacity
+      if (state.styleSubPage === 'size') {
+        return `
+          <div class="slide-in flex flex-col gap-3">
+            ${buildSubPageHeaderHTML('Size & Opacity')}
+            <div class="ios-group p-3.5 flex flex-col gap-4">
+              <div>
+                <div class="flex justify-between text-[12px] mb-1.5" style="color: var(--ios-label-2);"><span>Size</span><span id="lblSize">${s.size}%</span></div>
+                <input type="range" class="ios-slider" min="50" max="200" value="${s.size}" oninput="liveStyleSlider('size', this.value, '%', 'lblSize')" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[12px] mb-1.5" style="color: var(--ios-label-2);"><span>Text opacity</span><span id="lblTextOp">${s.textOpacity}%</span></div>
+                <input type="range" class="ios-slider" min="0" max="100" value="${s.textOpacity}" oninput="liveStyleSlider('textOpacity', this.value, '%', 'lblTextOp')" />
+              </div>
+              <div>
+                <div class="text-[12px] mb-1" style="color: var(--ios-label-2);">Text color</div>
+                ${buildSwatchGridHTML('color', s.color, TEXT_SWATCHES)}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // SUB-PAGE: Spacing & Alignment
+      if (state.styleSubPage === 'spacing') {
+        return `
+          <div class="slide-in flex flex-col gap-3">
+            ${buildSubPageHeaderHTML('Spacing & Alignment')}
+            <div class="ios-group p-3.5 flex flex-col gap-4">
+              <div>
+                <div class="flex justify-between text-[12px] mb-1.5" style="color: var(--ios-label-2);"><span>Letter spacing</span><span id="lblLetterSp">${Number(s.letterSpacing).toFixed(2)} em</span></div>
+                <input type="range" class="ios-slider" min="-0.05" max="0.20" step="0.01" value="${s.letterSpacing}" oninput="liveLetterSpacing(this.value)" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[12px] mb-1.5" style="color: var(--ios-label-2);"><span>Line spacing</span><span id="lblLineSp">${s.lineSpacing}%</span></div>
+                <input type="range" class="ios-slider" min="80" max="150" value="${s.lineSpacing}" oninput="liveStyleSlider('lineSpacing', this.value, '%', 'lblLineSp')" />
+              </div>
+              <div>
+                <div class="text-[12px] mb-1.5" style="color: var(--ios-label-2);">Alignment</div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  ${[['left','Left'], ['center','Centre'], ['right','Right']].map(([val, lbl]) => `
+                    <button onclick="setStyleVal('align', '${val}')" class="py-2 rounded-xl text-[13px] font-medium" style="background:${s.align === val ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; color:${s.align === val ? 'var(--accent-contrast)' : '#FFFFFF'};">${lbl}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[12px] mb-1.5" style="color: var(--ios-label-2);"><span>Wrap width</span><span id="lblWrap">${s.wrapWidth}%</span></div>
+                <input type="range" class="ios-slider" min="50" max="100" value="${s.wrapWidth}" oninput="liveStyleSlider('wrapWidth', this.value, '%', 'lblWrap')" />
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // SUB-PAGE: Edge Style
+      if (state.styleSubPage === 'edge') {
+        return `
+          <div class="slide-in flex flex-col gap-3">
+            ${buildSubPageHeaderHTML('Edge Style')}
+            <div class="ios-group p-3.5 flex flex-wrap gap-2">
+              ${Object.entries(edgeLabels).map(([val, lbl]) => `
+                <button onclick="setStyleVal('edge', '${val}')" class="px-4 py-2 rounded-full text-[13px] font-medium transition" style="background:${s.edge === val ? 'var(--accent)' : 'rgba(255,255,255,0.09)'}; color:${s.edge === val ? 'var(--accent-contrast)' : '#FFFFFF'};">${lbl}</button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // SUB-PAGE: Outline
+      if (state.styleSubPage === 'outline') {
+        return `
+          <div class="slide-in flex flex-col gap-3">
+            ${buildSubPageHeaderHTML('Outline')}
+            <div class="ios-group p-3.5 flex flex-col gap-4">
+              <div>
+                <div class="flex justify-between text-[12px] mb-1.5" style="color: var(--ios-label-2);"><span>Thickness</span><span id="lblOutThick">${s.outlineThickness}%</span></div>
+                <input type="range" class="ios-slider" min="0" max="100" value="${s.outlineThickness}" oninput="liveStyleSlider('outlineThickness', this.value, '%', 'lblOutThick')" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[12px] mb-1.5" style="color: var(--ios-label-2);"><span>Opacity</span><span id="lblOutOp">${s.outlineOpacity}%</span></div>
+                <input type="range" class="ios-slider" min="0" max="100" value="${s.outlineOpacity}" oninput="liveStyleSlider('outlineOpacity', this.value, '%', 'lblOutOp')" />
+              </div>
+              <div>
+                <div class="text-[12px] mb-1" style="color: var(--ios-label-2);">Outline color</div>
+                ${buildSwatchGridHTML('outlineColor', s.outlineColor, DARK_SWATCHES)}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // SUB-PAGE: Shadow
+      if (state.styleSubPage === 'shadow') {
+        return `
+          <div class="slide-in flex flex-col gap-3">
+            ${buildSubPageHeaderHTML('Shadow')}
+            <div class="ios-group p-3.5 flex flex-col gap-3.5">
+              <div>
+                <div class="flex justify-between text-[12px] mb-1" style="color: var(--ios-label-2);"><span>Intensity</span><span id="lblShInt">${s.shadowIntensity === 0 ? 'Off' : s.shadowIntensity + '%'}</span></div>
+                <input type="range" class="ios-slider" min="0" max="100" value="${s.shadowIntensity}" oninput="liveShadowIntensity(this.value)" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[12px] mb-1" style="color: var(--ios-label-2);"><span>Offset sideways</span><span id="lblShX">${s.shadowOffsetX >= 0 ? '+' : ''}${s.shadowOffsetX}%</span></div>
+                <input type="range" class="ios-slider" min="-100" max="100" value="${s.shadowOffsetX}" oninput="liveSignedSlider('shadowOffsetX', this.value, 'lblShX')" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[12px] mb-1" style="color: var(--ios-label-2);"><span>Offset down</span><span id="lblShY">${s.shadowOffsetY >= 0 ? '+' : ''}${s.shadowOffsetY}%</span></div>
+                <input type="range" class="ios-slider" min="-100" max="100" value="${s.shadowOffsetY}" oninput="liveSignedSlider('shadowOffsetY', this.value, 'lblShY')" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[12px] mb-1" style="color: var(--ios-label-2);"><span>Softness</span><span id="lblShSoft">${s.shadowSoftness}%</span></div>
+                <input type="range" class="ios-slider" min="0" max="100" value="${s.shadowSoftness}" oninput="liveStyleSlider('shadowSoftness', this.value, '%', 'lblShSoft')" />
+              </div>
+              <div>
+                <div class="text-[12px] mb-1" style="color: var(--ios-label-2);">Shadow color</div>
+                ${buildSwatchGridHTML('shadowColor', s.shadowColor, DARK_SWATCHES)}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // SUB-PAGE: Background Box
+      if (state.styleSubPage === 'bg') {
+        return `
+          <div class="slide-in flex flex-col gap-3">
+            ${buildSubPageHeaderHTML('Background Box')}
+            <div class="ios-group p-3.5 flex flex-col gap-4">
+              <div class="grid grid-cols-2 gap-1.5">
+                <button onclick="setStyleVal('bgMode', 'each')" class="py-2 rounded-xl text-[13px] font-medium" style="background:${s.bgMode === 'each' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; color:${s.bgMode === 'each' ? 'var(--accent-contrast)' : '#FFFFFF'};">Each line</button>
+                <button onclick="setStyleVal('bgMode', 'one')" class="py-2 rounded-xl text-[13px] font-medium" style="background:${s.bgMode === 'one' ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; color:${s.bgMode === 'one' ? 'var(--accent-contrast)' : '#FFFFFF'};">One box</button>
+              </div>
+              <div>
+                <div class="flex justify-between text-[12px] mb-1.5" style="color: var(--ios-label-2);"><span>Opacity</span><span id="lblBgOp">${s.bgOpacity}%</span></div>
+                <input type="range" class="ios-slider" min="0" max="100" value="${s.bgOpacity}" oninput="liveStyleSlider('bgOpacity', this.value, '%', 'lblBgOp')" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[12px] mb-1.5" style="color: var(--ios-label-2);"><span>Corner rounding</span><span id="lblBgRad">${s.bgRadius}%</span></div>
+                <input type="range" class="ios-slider" min="0" max="100" value="${s.bgRadius}" oninput="liveStyleSlider('bgRadius', this.value, '%', 'lblBgRad')" />
+              </div>
+              <div>
+                <div class="text-[12px] mb-1" style="color: var(--ios-label-2);">Box color</div>
+                ${buildSwatchGridHTML('bgColor', s.bgColor, DARK_SWATCHES)}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // SUB-PAGE: Position
+      if (state.styleSubPage === 'position') {
+        return `
+          <div class="slide-in flex flex-col gap-3">
+            ${buildSubPageHeaderHTML('Position')}
+            <div class="ios-group p-3.5 flex flex-col gap-4">
+              <div>
+                <div class="text-[12px] mb-1.5" style="color: var(--ios-label-2);">Anchor</div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  ${[['bottom','Bottom'], ['middle','Middle'], ['top','Top']].map(([val, lbl]) => `
+                    <button onclick="setStyleVal('positionAnchor', '${val}')" class="py-2 rounded-xl text-[13px] font-medium" style="background:${s.positionAnchor === val ? 'var(--accent)' : 'rgba(255,255,255,0.08)'}; color:${s.positionAnchor === val ? 'var(--accent-contrast)' : '#FFFFFF'};">${lbl}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[12px] mb-1.5" style="color: var(--ios-label-2);"><span>Height from bottom</span><span id="lblBottomLimit">${s.bottomPct}%</span></div>
+                <input type="range" class="ios-slider" min="0" max="45" value="${s.bottomPct}" oninput="liveBottomLimit(this.value)" />
+                <div class="flex justify-between text-[10px] mt-1" style="color: var(--ios-label-3);">
+                  <span>0% (Very Low / Edge)</span>
+                  <span>45% (Raised)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // MAIN STYLE MENU: Clean iOS Grouped Drill-Down Rows
+      const alignLabel = s.align === 'left' ? 'Left' : s.align === 'right' ? 'Right' : 'Centre';
+      const anchorLabel = s.positionAnchor === 'top' ? 'Top' : s.positionAnchor === 'middle' ? 'Middle' : 'Bottom';
+      return `
+        <div class="flex flex-col gap-3">
+          <div class="ios-group">
+            <button onclick="openStyleSubPage('font')" class="ios-row">
+              <span class="text-[14px] font-medium">Font</span>
+              <span class="text-[13px]" style="color: var(--ios-label-2);">${fontObj.label} <span class="text-[16px] ml-1" style="color: var(--ios-label-3);">›</span></span>
+            </button>
+            <button onclick="openStyleSubPage('size')" class="ios-row">
+              <span class="text-[14px] font-medium">Size & Opacity</span>
+              <span class="text-[13px]" style="color: var(--ios-label-2);">${s.size}% · ${s.textOpacity}% <span class="text-[16px] ml-1" style="color: var(--ios-label-3);">›</span></span>
+            </button>
+            <button onclick="openStyleSubPage('spacing')" class="ios-row">
+              <span class="text-[14px] font-medium">Spacing & Alignment</span>
+              <span class="text-[13px]" style="color: var(--ios-label-2);">${Number(s.letterSpacing).toFixed(2)} em · ${alignLabel} <span class="text-[16px] ml-1" style="color: var(--ios-label-3);">›</span></span>
+            </button>
+            <button onclick="openStyleSubPage('edge')" class="ios-row">
+              <span class="text-[14px] font-medium">Edge Style</span>
+              <span class="text-[13px]" style="color: var(--ios-label-2);">${edgeLabels[s.edge]} <span class="text-[16px] ml-1" style="color: var(--ios-label-3);">›</span></span>
+            </button>
+            <button onclick="openStyleSubPage('outline')" class="ios-row">
+              <span class="text-[14px] font-medium">Outline</span>
+              <span class="text-[13px]" style="color: var(--ios-label-2);">${s.outlineThickness}% · ${s.outlineOpacity}% <span class="text-[16px] ml-1" style="color: var(--ios-label-3);">›</span></span>
+            </button>
+            <button onclick="openStyleSubPage('shadow')" class="ios-row">
+              <span class="text-[14px] font-medium">Shadow</span>
+              <span class="text-[13px]" style="color: var(--ios-label-2);">${s.shadowIntensity === 0 ? 'Off' : s.shadowIntensity + '%'} <span class="text-[16px] ml-1" style="color: var(--ios-label-3);">›</span></span>
+            </button>
+            <button onclick="openStyleSubPage('bg')" class="ios-row">
+              <span class="text-[14px] font-medium">Background Box</span>
+              <span class="text-[13px]" style="color: var(--ios-label-2);">${s.bgMode === 'one' ? 'One box' : 'Each line'} · ${s.bgOpacity}% <span class="text-[16px] ml-1" style="color: var(--ios-label-3);">›</span></span>
+            </button>
+            <button onclick="openStyleSubPage('position')" class="ios-row">
+              <span class="text-[14px] font-medium">Position</span>
+              <span class="text-[13px]" style="color: var(--ios-label-2);">${anchorLabel} · ${s.bottomPct}% <span class="text-[16px] ml-1" style="color: var(--ios-label-3);">›</span></span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildSyncTabHTML() {
+      const sign = state.delay > 0 ? '+' : '';
+      return `
+        <div class="ios-group p-5 flex flex-col items-center gap-4">
+          <span class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--ios-label-2);">Subtitle Delay</span>
+          <div class="flex items-center justify-center gap-6">
+            <button onclick="nudgeDelay(-0.1)" class="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-xl font-medium">−</button>
+            <div class="text-3xl font-semibold font-mono min-w-[100px] text-center">${sign}${state.delay.toFixed(1)} s</div>
+            <button onclick="nudgeDelay(0.1)" class="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-xl font-medium">+</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 w-full max-w-[280px]">
+            <button onclick="nudgeDelay(-1.0)" class="py-2 rounded-xl text-[13px] font-medium bg-white/10 hover:bg-white/15">−1 s</button>
+            <button onclick="resetDelay()" class="py-2 rounded-xl text-[13px] font-semibold" style="background: var(--accent); color: var(--accent-contrast);">Reset</button>
+            <button onclick="nudgeDelay(1.0)" class="py-2 rounded-xl text-[13px] font-medium bg-white/10 hover:bg-white/15">+1 s</button>
+          </div>
+          <p class="text-[11px] text-center leading-relaxed" style="color: var(--ios-label-2);">
+            Plus shows subtitles later, minus earlier. Works for downloaded and local <code>.srt</code> / <code>.vtt</code> files.
+          </p>
+        </div>
+      `;
+    }
+
+    function buildDownloadedListHTML() {
+      const downloaded = getAllDownloadedTracks();
+      return `
+        <div class="flex flex-col gap-1.5">
+          <div class="px-1.5 text-[11px] font-semibold uppercase tracking-wider" style="color: var(--ios-label-2);">Downloaded & Active (${downloaded.length})</div>
+          <div class="ios-group">
+            <button onclick="activateTrack('off')" class="ios-row py-2.5">
+              <div class="flex items-center gap-2 text-[13px] font-medium"><span>🚫</span><span>Off</span></div>
+              ${state.activeTrackId === 'off' ? `<span class="text-xs font-bold" style="color: var(--accent);">✓</span>` : ''}
+            </button>
+            ${downloaded.map(t => `
+              <button onclick="activateTrack('${t.id}')" class="ios-row py-2.5">
+                <div class="min-w-0 flex-1 pr-2">
+                  <div class="text-[13px] font-medium truncate">${t.lang.flag} ${t.lang.name} · ${t.addon}</div>
+                  <div class="text-[10px] truncate" style="color: var(--ios-label-2);">${t.file}</div>
+                </div>
+                ${state.activeTrackId === t.id ? `<span class="text-xs font-bold shrink-0" style="color: var(--accent);">✓</span>` : ''}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // RENDER
+    // ---------------------------------------------------------
+    function render() {
+      const stage = document.getElementById('stage');
+      const overlay = document.getElementById('overlay');
+      const btnB = document.getElementById('btnBackdrop');
+
+      btnB.textContent = `Backdrop: ${state.brightBackdrop ? 'Bright' : 'Dark'}`;
+      stage.className = `relative w-full max-w-[420px] min-h-[760px] transition-all duration-300 rounded-[28px] overflow-hidden ${state.brightBackdrop ? 'scene-bright' : 'scene-dark'} flex items-center justify-center p-2.5 sm:p-4`;
+
+      const segmentedTabs = `
+        <div class="ios-segmented">
+          <button onclick="setTab('tracks')" class="ios-seg-btn ${state.tab === 'tracks' ? 'active' : ''}">Tracks</button>
+          <button onclick="setTab('style')" class="ios-seg-btn ${state.tab === 'style' ? 'active' : ''}">Style</button>
+          <button onclick="setTab('sync')" class="ios-seg-btn ${state.tab === 'sync' ? 'active' : ''}">Sync</button>
+        </div>
+      `;
+
+      const activeTabBody =
+        state.tab === 'tracks' ? buildTracksTabHTML() :
+        state.tab === 'style' ? buildStyleTabHTML() :
+        buildSyncTabHTML();
+
+      overlay.style.maxWidth = '396px';
+      overlay.style.height = '690px';
+
+      overlay.innerHTML = `
+        <!-- Header -->
+        <div class="flex items-center justify-between px-4 pt-3.5 pb-2.5 shrink-0">
+          <div class="min-w-0">
+            <h2 class="text-[17px] font-semibold tracking-tight leading-tight">Subtitles</h2>
+            <p class="text-[12px] truncate mt-0.5" style="color: var(--ios-label-2);">${getStatusSubtitleText()}</p>
+          </div>
+          <button onclick="showToast('Overlay closed (demo)')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-xs text-white/80 shrink-0">✕</button>
+        </div>
+
+        <!-- Pinned Fixed Live Preview Screen -->
+        <div class="px-3.5 pb-2.5 shrink-0">
+          ${buildLivePreviewHTML('h-[138px]')}
+        </div>
+
+        <!-- Segmented Tabs -->
+        <div class="px-3.5 pb-2.5 shrink-0">
+          ${segmentedTabs}
+        </div>
+
+        <!-- Scrollable Content -->
+        <div class="flex-1 overflow-y-auto ios-scroll px-3.5 pb-4">
+          ${activeTabBody}
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // ACTIONS
+    // ---------------------------------------------------------
+    function toggleBackdrop() { state.brightBackdrop = !state.brightBackdrop; render(); }
+    function setTab(t) { state.tab = t; render(); }
+    function openLanguagePage(code) { state.selectedLangCode = code; render(); }
+    function closeLanguagePage() { state.selectedLangCode = null; render(); }
+    function openStyleSubPage(page) { state.styleSubPage = page; render(); }
+    function closeStyleSubPage() { state.styleSubPage = null; render(); }
+
+    function setStyleVal(key, val) {
+      state.style[key] = val;
+      render();
+    }
+
+    function liveStyleSlider(key, val, suffix, labelId) {
+      state.style[key] = Number(val);
+      const lbl = document.getElementById(labelId);
+      if (lbl) lbl.textContent = `${val}${suffix}`;
+      refreshLivePreviewOnly();
+    }
+
+    function liveLetterSpacing(val) {
+      state.style.letterSpacing = Number(val);
+      const lbl = document.getElementById('lblLetterSp');
+      if (lbl) lbl.textContent = `${Number(val).toFixed(2)} em`;
+      refreshLivePreviewOnly();
+    }
+
+    function liveShadowIntensity(val) {
+      state.style.shadowIntensity = Number(val);
+      const lbl = document.getElementById('lblShInt');
+      if (lbl) lbl.textContent = Number(val) === 0 ? 'Off' : `${val}%`;
+      refreshLivePreviewOnly();
+    }
+
+    function liveSignedSlider(key, val, labelId) {
+      const n = Number(val);
+      state.style[key] = n;
+      const lbl = document.getElementById(labelId);
+      if (lbl) lbl.textContent = `${n >= 0 ? '+' : ''}${n}%`;
+      refreshLivePreviewOnly();
+    }
+
+    function liveBottomLimit(val) {
+      state.style.bottomPct = Number(val);
+      const lbl = document.getElementById('lblBottomLimit');
+      if (lbl) lbl.textContent = `${val}%`;
+      refreshLivePreviewOnly();
+    }
+
+    function activateTrack(id) {
+      state.activeTrackId = id;
+      render();
+      showToast(id === 'off' ? 'Subtitles turned off' : 'Subtitle activated');
+    }
+
+    function handleTrackRowTap(id) {
+      const t = findTrackById(id);
+      if (!t) return;
+      if (t.downloaded) activateTrack(id);
+      else downloadTrack(id);
+    }
+
+    function downloadTrack(id) {
+      if (state.downloadingId) return;
+      state.downloadingId = id;
+      render();
+      setTimeout(() => {
+        for (const code of Object.keys(SUBTITLES_BY_LANG)) {
+          const item = SUBTITLES_BY_LANG[code].find(x => x.id === id);
+          if (item) {
+            item.downloaded = true;
+            state.activeTrackId = id;
+            showToast(`Downloaded & activated ${item.addon}`);
+            break;
+          }
+        }
+        state.downloadingId = null;
+        render();
+      }, 650);
+    }
+
+    function nudgeDelay(d) {
+      state.delay = Math.round((state.delay + d) * 10) / 10;
+      render();
+    }
+    function resetDelay() {
+      state.delay = 0.0;
+      render();
+      showToast('Delay reset to 0.0 s');
+    }
+
+    // Accent dot switcher
+    document.querySelectorAll('.accent-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        document.querySelectorAll('.accent-dot').forEach(d => d.classList.remove('active'));
+        dot.classList.add('active');
+        document.documentElement.style.setProperty('--accent', dot.dataset.color);
+        document.documentElement.style.setProperty('--accent-soft', dot.dataset.soft);
+        document.documentElement.style.setProperty('--accent-contrast', dot.dataset.contrast);
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>

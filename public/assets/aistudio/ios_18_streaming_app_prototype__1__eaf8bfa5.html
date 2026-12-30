@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>iOS 18 Streaming App — Inset-Grouped Redesign</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --font-ios: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+      --ios-bg: #000000;
+      --ios-sheet: #111113;
+      --ios-group: #1C1C1E;
+      --ios-blue: #0A84FF;
+      --ios-gray: #8E8E93;
+      --ios-chevron: #545458;
+      --ios-grabber: #48484A;
+      --ios-hairline: rgba(255, 255, 255, 0.09);
+      --ios-spring: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-ios);
+      background:
+        radial-gradient(circle at 25% 0%, rgba(10, 132, 255, 0.12), transparent 42%),
+        radial-gradient(circle at 80% 100%, rgba(217, 119, 6, 0.08), transparent 40%),
+        #050507;
+      color: #FFFFFF;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 14px 32px;
+      overflow-x: hidden;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* iPhone 16 Pro Frame */
+    .phone-frame {
+      width: 393px;
+      max-width: 100%;
+      height: 828px;
+      border-radius: 54px;
+      background: #000000;
+      position: relative;
+      overflow: hidden;
+      box-shadow:
+        0 0 0 10px #1b1b1e,
+        0 0 0 11.5px #38383a,
+        0 34px 90px rgba(0, 0, 0, 0.88),
+        0 0 36px rgba(255, 255, 255, 0.03);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 440px) {
+      body { padding: 10px 6px 24px; }
+      .phone-frame {
+        height: 760px;
+        border-radius: 44px;
+        box-shadow: 0 0 0 6px #1b1b1e, 0 0 0 7px #38383a, 0 24px 60px rgba(0, 0, 0, 0.85);
+      }
+    }
+
+    /* Authentic iOS 18 Surfaces */
+    .ios-sheet-surface {
+      background: rgba(17, 17, 19, 0.94);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      border-top: 0.5px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .ios-group {
+      background: var(--ios-group);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .ios-divider {
+      height: 0.5px;
+      background: var(--ios-hairline);
+      margin-left: 16px;
+    }
+
+    .ios-divider-icon {
+      height: 0.5px;
+      background: var(--ios-hairline);
+      margin-left: 58px;
+    }
+
+    .ios-grabber {
+      width: 36px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--ios-grabber);
+    }
+
+    /* Segmented Control */
+    .seg-control {
+      background: #1C1C1E;
+      border-radius: 10px;
+      padding: 2px;
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+    }
+    .seg-thumb {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 2px;
+      width: calc((100% - 4px) / 5);
+      background: #3A3A3C;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.28s var(--ios-spring);
+      pointer-events: none;
+    }
+    .seg-btn {
+      position: relative;
+      z-index: 1;
+      height: 28px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #8E8E93;
+      transition: color 0.2s ease;
+    }
+    .seg-btn.active {
+      color: #FFFFFF;
+    }
+
+    /* Cinematic Dune Poster Art */
+    .dune-banner {
+      background:
+        radial-gradient(circle at 68% 36%, rgba(251, 191, 36, 0.32), transparent 38%),
+        radial-gradient(circle at 52% 28%, rgba(234, 88, 12, 0.38), transparent 46%),
+        linear-gradient(180deg, rgba(120, 90, 56, 0.45) 0%, rgba(56, 42, 28, 0.72) 52%, rgba(0, 0, 0, 0.92) 100%),
+        #2b2218;
+    }
+    .dune-title {
+      letter-spacing: 0.55em;
+      font-weight: 300;
+      text-shadow: 0 2px 18px rgba(251, 191, 36, 0.35);
+    }
+
+    /* Selected Stream Card Glow */
+    .stream-selected-card {
+      background: #1C1C1E;
+      border: 1px solid rgba(10, 132, 255, 0.75);
+      box-shadow: 0 0 0 1px rgba(10, 132, 255, 0.22), 0 8px 24px rgba(10, 132, 255, 0.14);
+      border-radius: 16px;
+    }
+
+    /* View Transitions */
+    .view-layer {
+      transition: opacity 0.3s ease, transform 0.38s var(--ios-spring);
+    }
+    .view-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(16px);
+    }
+
+    /* Spin animation */
+    @keyframes spin360 {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-once { animation: spin360 0.6s var(--ios-spring); }
+
+    /* Custom iOS Range Slider */
+    input[type="range"].ios-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+    }
+    input[type="range"].ios-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Switcher Toolbar Above Phone Frame -->
+  <div class="mb-4 w-full max-w-[740px] flex flex-col items-center gap-2 z-50">
+    <div class="bg-[#1C1C1E]/90 border border-white/10 backdrop-blur-xl rounded-full p-1 flex flex-wrap items-center justify-center gap-1 shadow-2xl">
+      <button onclick="switchView('sourcesSheet')" id="nav-sourcesSheet" class="nav-pill px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold transition-all bg-[#0A84FF] text-white shadow">
+        1. Sources Sheet
+      </button>
+      <button onclick="switchView('fullScreen')" id="nav-fullScreen" class="nav-pill px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold transition-all text-[#8E8E93] hover:text-white">
+        2. Full-Screen Sources
+      </button>
+      <button onclick="switchView('genres')" id="nav-genres" class="nav-pill px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold transition-all text-[#8E8E93] hover:text-white">
+        3. Watch · Genres
+      </button>
+      <button onclick="switchView('subtitles')" id="nav-subtitles" class="nav-pill px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold transition-all text-[#8E8E93] hover:text-white">
+        4. Subtitle Settings
+      </button>
+    </div>
+    <p class="text-[11px] text-[#8E8E93] text-center">
+      iOS 18 Dark Inset-Grouped List aesthetic · Interactive filters, sort menu, downloads &amp; live subtitle preview
+    </p>
+  </div>
+
+  <!-- iPhone 16 Pro Frame -->
+  <div class="phone-frame" id="phoneFrame">
+
+    <!-- Status Bar + Dynamic Island -->
+    <div class="absolute top-0 inset-x-0 h-[50px] z-[90] flex items-center justify-between px-7 pt-2 pointer-events-none select-none">
+      <span class="text-[15px] font-semibold tracking-tight text-white">12:15</span>
+      <div class="w-[120px] h-[34px] bg-black rounded-full absolute left-1/2 -translate-x-1/2 top-[10px] flex items-center justify-end pr-3">
+        <div class="w-2.5 h-2.5 rounded-full bg-[#101218] border border-zinc-800"></div>
+      </div>
+      <div class="flex items-center gap-1.5 text-white">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="2" y="14" width="3" height="6" rx="1"/>
+          <rect x="7" y="11" width="3" height="9" rx="1"/>
+          <rect x="12" y="7" width="3" height="13" rx="1"/>
+          <rect x="17" y="4" width="3" height="16" rx="1"/>
+        </svg>
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M5 12.5a11 11 0 0 1 14 0"/>
+          <path d="M8.5 16a6 6 0 0 1 7 0"/>
+          <circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/>
+        </svg>
+        <div class="flex items-center">
+          <div class="w-[22px] h-[11px] rounded-[3.5px] border border-white/60 p-[1.5px] flex items-center">
+            <div class="w-[74%] h-full bg-white rounded-[1.5px]"></div>
+          </div>
+          <div class="w-[1.5px] h-[4px] bg-white/60 rounded-r-sm ml-[1px]"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle In-App Toast -->
+    <div id="toast" class="absolute top-[56px] left-1/2 -translate-x-1/2 z-[120] bg-[#1C1C1E]/95 border border-white/10 backdrop-blur-xl px-4 py-1.5 rounded-full text-[12px] font-medium text-white shadow-xl opacity-0 pointer-events-none transition-all duration-200 whitespace-nowrap">
+      Action
+    </div>
+
+    <!-- ===================================================
+         VIEW 1: SOURCES SHEET (iOS Bottom Sheet Overlay)
+    ==================================================== -->
+    <div id="view-sourcesSheet" class="view-layer absolute inset-0 bg-black">
+      <!-- Blurred Hero Backdrop behind Sheet -->
+      <div class="absolute inset-x-0 top-0 h-[34%] dune-banner opacity-65">
+        <div class="absolute inset-0 backdrop-blur-[10px] bg-black/35"></div>
+        <div class="relative z-10 pt-[62px] px-5 flex items-center justify-between">
+          <div class="w-9 h-9 rounded-full bg-black/40 border border-white/10 flex items-center justify-center text-white/80">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </div>
+          <span class="text-[12px] font-semibold tracking-[0.2em] uppercase text-amber-200/70">Dune: Part Two</span>
+          <div class="w-9 h-9"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Sheet -->
+      <div class="ios-sheet-surface absolute inset-x-0 bottom-0 h-[85%] rounded-t-[28px] flex flex-col shadow-[0_-18px_50px_rgba(0,0,0,0.75)]">
+        <!-- Grab Handle -->
+        <div class="pt-2.5 pb-1 flex justify-center flex-shrink-0">
+          <div class="ios-grabber"></div>
+        </div>
+
+        <!-- Sheet Header -->
+        <div class="px-5 pt-1.5 pb-3 flex items-center justify-between flex-shrink-0">
+          <div>
+            <h2 class="text-[20px] font-bold tracking-tight text-white leading-tight">Sources</h2>
+            <p class="text-[12px] text-[#8E8E93] mt-0.5" id="sheetMeta">Dune: Part Two · 23 streams</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <!-- Expand to Full-Screen -->
+            <button onclick="switchView('fullScreen')" title="Expand to Full-Screen" class="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center text-white/90 active:scale-90 transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 3 21 3 21 9"/>
+                <polyline points="9 21 3 21 3 15"/>
+                <line x1="21" y1="3" x2="14" y2="10"/>
+                <line x1="3" y1="21" x2="10" y2="14"/>
+              </svg>
+            </button>
+            <button onclick="showToast('Sources dismissed')" class="text-[#0A84FF] text-[16px] font-semibold active:opacity-60 transition">
+              Done
+            </button>
+          </div>
+        </div>
+
+        <!-- iOS Segmented Control for Resolution -->
+        <div class="px-4 pb-2.5 flex-shrink-0">
+          <div class="seg-control" id="sheetSegControl">
+            <div class="seg-thumb" id="sheetSegThumb"></div>
+            <button class="seg-btn active" onclick="setResolution('All', 0)">All</button>
+            <button class="seg-btn" onclick="setResolution('4K', 1)">4K</button>
+            <button class="seg-btn" onclick="setResolution('1080p', 2)">1080p</button>
+            <button class="seg-btn" onclick="setResolution('720p', 3)">720p</button>
+            <button class="seg-btn" onclick="setResolution('480p', 4)">480p</button>
+          </div>
+        </div>
+
+        <!-- Horizontal Provider Pills -->
+        <div class="px-4 pb-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar flex-shrink-0" id="sheetProviderPills"></div>
+
+        <!-- Inline Search + Sort -->
+        <div class="px-4 pb-3 flex items-center gap-2 flex-shrink-0 relative">
+          <div class="relative flex-1">
+            <svg class="w-3.5 h-3.5 text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" id="sheetSearch" oninput="setSearch(this.value)" placeholder="Filter streams, audio, release..." class="w-full h-9 rounded-[10px] bg-[#1C1C1E] text-[13.5px] text-white placeholder-[#8E8E93] pl-8 pr-3 outline-none focus:ring-1 focus:ring-[#0A84FF]/60 transition"/>
+          </div>
+          <div class="relative">
+            <button onclick="toggleSortMenu('sheet')" class="h-9 px-3 rounded-[10px] bg-[#1C1C1E] text-[13px] font-semibold text-white flex items-center gap-1 active:bg-[#2C2C2E] transition whitespace-nowrap">
+              <span id="sheetSortLabel">Best</span>
+              <svg class="w-3.5 h-3.5 text-[#8E8E93]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <!-- Sort Popover Menu -->
+            <div id="sheetSortMenu" class="hidden absolute right-0 top-11 w-36 ios-group border border-white/10 shadow-2xl z-30"></div>
+          </div>
+        </div>
+
+        <!-- Inset Grouped Stream List -->
+        <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-8">
+          <div class="ios-group" id="sheetStreamList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================
+         VIEW 2: FULL-SCREEN SOURCES (Dune: Part Two)
+    ==================================================== -->
+    <div id="view-fullScreen" class="view-layer view-hidden absolute inset-0 bg-black flex flex-col">
+      <!-- Top Nav Bar -->
+      <div class="pt-[52px] pb-2 px-4 flex items-center justify-between flex-shrink-0">
+        <button onclick="switchView('sourcesSheet')" class="w-9 h-9 rounded-full flex items-center justify-center text-white active:opacity-60 transition -ml-1">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <span class="text-[16px] font-semibold tracking-tight text-white">Streaming Sources</span>
+        <button onclick="refreshSources(this)" title="Refresh" class="w-9 h-9 rounded-full bg-[#1C1C1E] flex items-center justify-center text-white active:scale-90 transition">
+          <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Scrollable Content -->
+      <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-9 space-y-3">
+        <!-- Dune: Part Two Hero Banner Card -->
+        <div class="dune-banner relative w-full h-[168px] rounded-[16px] overflow-hidden border border-white/10 shadow-xl flex flex-col items-center justify-center">
+          <!-- Minimalist Dune silhouette hills -->
+          <svg class="absolute bottom-0 inset-x-0 w-full h-16 opacity-60" viewBox="0 0 400 80" preserveAspectRatio="none">
+            <path d="M0,55 Q110,20 220,52 T400,44 L400,80 L0,80 Z" fill="#0d0a07"/>
+          </svg>
+          <!-- Center Character Silhouette -->
+          <div class="relative z-10 text-center -mt-2">
+            <div class="dune-title text-[26px] text-amber-100 pl-[0.55em]">DUNE</div>
+            <div class="text-[9px] tracking-[0.42em] uppercase text-amber-200/75 mt-1">Part Two</div>
+          </div>
+          <!-- Bottom scrim + Playing Badge -->
+          <div class="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/80 to-transparent flex items-end justify-between px-3.5 pb-2.5">
+            <span id="fsPlayingBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-white">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#0A84FF]"></span>
+              Playing · 720p
+            </span>
+            <span class="text-[11px] text-white/70 font-medium">2h 46m</span>
+          </div>
+        </div>
+
+        <!-- iOS Segmented Control for Resolution -->
+        <div class="seg-control" id="fsSegControl">
+          <div class="seg-thumb" id="fsSegThumb"></div>
+          <button class="seg-btn active" onclick="setResolution('All', 0)">All</button>
+          <button class="seg-btn" onclick="setResolution('4K', 1)">4K</button>
+          <button class="seg-btn" onclick="setResolution('1080p', 2)">1080p</button>
+          <button class="seg-btn" onclick="setResolution('720p', 3)">720p</button>
+          <button class="seg-btn" onclick="setResolution('480p', 4)">480p</button>
+        </div>
+
+        <!-- Horizontal Provider Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar" id="fsProviderPills"></div>
+
+        <!-- Search + Sort Row -->
+        <div class="flex items-center gap-2 relative">
+          <div class="relative flex-1">
+            <svg class="w-3.5 h-3.5 text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" id="fsSearch" oninput="setSearch(this.value)" placeholder="Filter streams, audio, release..." class="w-full h-9 rounded-[10px] bg-[#1C1C1E] text-[13.5px] text-white placeholder-[#8E8E93] pl-8 pr-3 outline-none focus:ring-1 focus:ring-[#0A84FF]/60 transition"/>
+          </div>
+          <div class="relative">
+            <button onclick="toggleSortMenu('fs')" class="h-9 px-3 rounded-[10px] bg-[#1C1C1E] text-[13px] font-semibold text-white flex items-center gap-1 active:bg-[#2C2C2E] transition whitespace-nowrap">
+              <span id="fsSortLabel">Best</span>
+              <svg class="w-3.5 h-3.5 text-[#545458]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div id="fsSortMenu" class="hidden absolute right-0 top-11 w-36 ios-group border border-white/10 shadow-2xl z-30"></div>
+          </div>
+        </div>
+
+        <!-- Selected Stream Highlight Card -->
+        <div id="fsSelectedCard"></div>
+
+        <!-- Remaining Streams Inset-Grouped List -->
+        <div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-[#8E8E93] px-2 pb-1.5">Available Streams</div>
+          <div class="ios-group" id="fsStreamList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================
+         VIEW 3: WATCH · GENRES SHEET (Faithful iOS 18)
+    ==================================================== -->
+    <div id="view-genres" class="view-layer view-hidden absolute inset-0 bg-black">
+      <!-- Dimmed Watch Background Screen -->
+      <div class="absolute inset-0 pt-[58px] px-5 opacity-45 pointer-events-none select-none" style="background: radial-gradient(circle at 50% 0%, rgba(120, 75, 25, 0.25), transparent 55%), #000;">
+        <div class="flex items-center justify-between mb-5">
+          <h1 class="text-[32px] font-bold tracking-tight text-white">Watch</h1>
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-[#1C1C1E] flex items-center justify-center text-white">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </div>
+            <div class="w-9 h-9 rounded-full bg-[#2563EB] flex items-center justify-center text-[14px] font-bold text-white">V</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5 mb-7">
+          <div class="px-3.5 py-2 rounded-full bg-[#1C1C1E] text-[13px] font-semibold text-white">🎲 What to watch?</div>
+          <div class="px-4 py-2 rounded-full bg-[#E5E5EA] text-[13px] font-semibold text-black">All</div>
+        </div>
+        <div class="flex items-baseline justify-between mb-3">
+          <h2 class="text-[21px] font-bold text-white">Sagas &amp; Universes</h2>
+          <span class="text-[12px] text-[#8E8E93]">Spotlight</span>
+        </div>
+        <div class="h-32 rounded-2xl bg-gradient-to-br from-amber-800/60 to-stone-900 border border-white/10"></div>
+      </div>
+
+      <!-- Genres Bottom Sheet -->
+      <div class="ios-sheet-surface absolute inset-x-0 bottom-0 h-[69%] rounded-t-[28px] flex flex-col shadow-[0_-18px_50px_rgba(0,0,0,0.8)]">
+        <div class="pt-2.5 pb-1 flex justify-center">
+          <div class="ios-grabber"></div>
+        </div>
+        <div class="px-5 pt-2 pb-4 flex items-center justify-between">
+          <h2 class="text-[20px] font-bold tracking-tight text-white">Genres</h2>
+          <button onclick="showToast('Selected: ' + state.genre)" class="text-[#0A84FF] text-[16px] font-semibold active:opacity-60 transition">
+            Done
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-8">
+          <div class="ios-group" id="genresList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================
+         VIEW 4: SUBTITLE SETTINGS (Faithful iOS 18)
+    ==================================================== -->
+    <div id="view-subtitles" class="view-layer view-hidden absolute inset-0 bg-black flex flex-col">
+      <!-- Top Header -->
+      <div class="pt-[56px] pb-3 px-5 flex items-center justify-between flex-shrink-0">
+        <button id="subBackBtn" onclick="closeSubEditor()" class="hidden text-[#0A84FF] text-[16px] font-medium flex items-center gap-0.5 active:opacity-60">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          Subtitles
+        </button>
+        <h2 id="subHeaderTitle" class="text-[20px] font-bold tracking-tight text-white">Subtitles</h2>
+        <button onclick="showToast('Subtitle preferences saved')" class="text-[#0A84FF] text-[16px] font-semibold active:opacity-60 transition">
+          Done
+        </button>
+      </div>
+
+      <!-- Live Subtitle Preview Box -->
+      <div class="px-4 pb-4 flex-shrink-0">
+        <div class="w-full h-[142px] rounded-[16px] dune-banner border border-white/10 relative flex items-end justify-center p-4 overflow-hidden">
+          <div class="absolute inset-0 bg-black/25"></div>
+          <div id="liveSubText" class="relative z-10 text-white font-medium text-center px-3 py-1 rounded-md transition-all duration-200 max-w-[92%]">
+            “May thy knife chip and shatter.”
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Inset Grouped Settings List -->
+      <div id="subMainList" class="flex-1 overflow-y-auto no-scrollbar px-4 pb-8">
+        <div class="ios-group">
+          <!-- Size & Opacity -->
+          <button onclick="openSubEditor('sizeOpacity')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-white/5 transition">
+            <span class="text-[16px] text-white">Size &amp; Opacity</span>
+            <div class="flex items-center gap-2">
+              <span id="valSizeOpacity" class="text-[15px] text-[#8E8E93]">100% · 100%</span>
+              <svg class="w-4 h-4 text-[#545458]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </button>
+          <div class="ios-divider"></div>
+
+          <!-- Spacing & Alignment -->
+          <button onclick="cycleSpacingAlignment()" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-white/5 transition">
+            <span class="text-[16px] text-white">Spacing &amp; Alignment</span>
+            <div class="flex items-center gap-2">
+              <span id="valSpacing" class="text-[15px] text-[#8E8E93]">0.00 em · Centre</span>
+              <svg class="w-4 h-4 text-[#545458]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </button>
+          <div class="ios-divider"></div>
+
+          <!-- Edge Style -->
+          <button onclick="cycleEdgeStyle()" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-white/5 transition">
+            <span class="text-[16px] text-white">Edge Style</span>
+            <div class="flex items-center gap-2">
+              <span id="valEdgeStyle" class="text-[15px] text-[#8E8E93]">Outline</span>
+              <svg class="w-4 h-4 text-[#545458]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </button>
+          <div class="ios-divider"></div>
+
+          <!-- Outline -->
+          <button onclick="openSubEditor('outline')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-white/5 transition">
+            <span class="text-[16px] text-white">Outline</span>
+            <div class="flex items-center gap-2">
+              <span id="valOutline" class="text-[15px] text-[#8E8E93]">40% · 100%</span>
+              <svg class="w-4 h-4 text-[#545458]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </button>
+          <div class="ios-divider"></div>
+
+          <!-- Shadow -->
+          <button onclick="toggleShadow()" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-white/5 transition">
+            <span class="text-[16px] text-white">Shadow</span>
+            <div class="flex items-center gap-2">
+              <span id="valShadow" class="text-[15px] text-[#8E8E93]">Off</span>
+              <svg class="w-4 h-4 text-[#545458]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </button>
+          <div class="ios-divider"></div>
+
+          <!-- Background Box -->
+          <button onclick="openSubEditor('bgBox')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-white/5 transition">
+            <span class="text-[16px] text-white">Background Box</span>
+            <div class="flex items-center gap-2">
+              <span id="valBgBox" class="text-[15px] text-[#8E8E93]">Each line · 0%</span>
+              <svg class="w-4 h-4 text-[#545458]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+          </button>
+        </div>
+        <p class="text-[12px] text-[#8E8E93] px-3 pt-3 leading-relaxed">
+          Tap any row above to adjust subtitle appearance live inside the preview frame.
+        </p>
+      </div>
+
+      <!-- Inline Slider Sub-View -->
+      <div id="subSliderView" class="hidden flex-1 overflow-y-auto no-scrollbar px-4 pb-8 space-y-4">
+        <div class="ios-group p-4 space-y-4" id="subSliderControls"></div>
+      </div>
+    </div>
+
+    <!-- iOS Home Indicator -->
+    <div class="absolute bottom-2 left-1/2 -translate-x-1/2 w-[134px] h-[5px] bg-white/80 rounded-full z-[100] pointer-events-none"></div>
+  </div>
+
+  <script>
+    // =============================================
+    // DATA & STATE
+    // =============================================
+    const streams = [
+      { id: 1, title: "MovieBox [NP] DASH Telugu", provider: "CloudStream · MovieBox", res: "720p", resRank: 2, codec: "HTTP", lang: "Telugu", meta: "1080p", size: 1.4 },
+      { id: 2, title: "MovieBox [NP] DASH Original", provider: "CloudStream · MovieBox", res: "1080p", resRank: 3, codec: "HTTP", lang: "English", meta: "AAC", size: 2.8 },
+      { id: 3, title: "MovieBox [NP] DASH Hindi", provider: "CloudStream · MovieBox", res: "720p", resRank: 2, codec: "HTTP", lang: "Hindi", meta: "DASH", size: 1.2 },
+      { id: 4, title: "Torrentio 4K DV HDR10+", provider: "Torrentio", res: "4K", resRank: 4, codec: "P2P", lang: "English", meta: "Atmos", size: 18.6 },
+      { id: 5, title: "Torrentio 1080p BluRay x265", provider: "Torrentio", res: "1080p", resRank: 3, codec: "P2P", lang: "English", meta: "DDP5.1", size: 4.1 },
+      { id: 6, title: "MovieBox [NP] Fast 480p", provider: "CloudStream · MovieBox", res: "480p", resRank: 1, codec: "HTTP", lang: "Hindi", meta: "MP4", size: 0.7 },
+      { id: 7, title: "Torrentio 720p Multi-Audio", provider: "Torrentio", res: "720p", resRank: 2, codec: "P2P", lang: "Telugu", meta: "HEVC", size: 1.9 }
+    ];
+
+    const providerMeta = [
+      { key: "All", label: "All", count: 23, dot: null },
+      { key: "CloudStream · MovieBox", label: "CloudStream · MovieBox", count: 23, dot: "#30D158" },
+      { key: "Torrentio", label: "Torrentio", count: 12, dot: "#FF453A" }
+    ];
+
+    const sortOptions = ["Best", "Resolution", "Size", "Language"];
+    const genresList = ["All Genres", "Sci-Fi", "Action & Adventure", "Drama", "Comedy", "Thriller", "Horror", "Fantasy"];
+
+    const state = {
+      view: "sourcesSheet",
+      resolution: "All",
+      provider: "All",
+      search: "",
+      sortBy: "Best",
+      selectedStreamId: 1,
+      downloads: {}, // id -> 'idle' | 'loading' | 'done'
+      genre: "All Genres",
+      // Subtitle settings
+      subSize: 100,
+      subOpacity: 100,
+      subSpacingIdx: 0, // 0: 0.00 em · Centre, 1: 0.06 em · Left, 2: 0.12 em · Centre
+      edgeIdx: 1, // 0: None, 1: Outline, 2: Drop Shadow
+      outlineWidth: 40,
+      outlineOpacity: 100,
+      shadowOn: false,
+      bgOpacity: 0
+    };
+
+    const spacingOptions = [
+      { label: "0.00 em · Centre", letter: "0em", align: "center" },
+      { label: "0.06 em · Left", letter: "0.06em", align: "left" },
+      { label: "0.12 em · Centre", letter: "0.12em", align: "center" }
+    ];
+    const edgeOptions = ["None", "Outline", "Drop Shadow"];
+
+    // =============================================
+    // VIEW SWITCHER
+    // =============================================
+    function switchView(viewId) {
+      state.view = viewId;
+      document.querySelectorAll('.view-layer').forEach(el => el.classList.add('view-hidden'));
+      document.getElementById('view-' + viewId).classList.remove('view-hidden');
+
+      document.querySelectorAll('.nav-pill').forEach(btn => {
+        btn.classList.remove('bg-[#0A84FF]', 'text-white', 'shadow');
+        btn.classList.add('text-[#8E8E93]');
+      });
+      const activeBtn = document.getElementById('nav-' + viewId);
+      activeBtn.classList.add('bg-[#0A84FF]', 'text-white', 'shadow');
+      activeBtn.classList.remove('text-[#8E8E93]');
+      hideSortMenus();
+    }
+
+    // =============================================
+    // FILTERS & SORT
+    // =============================================
+    function setResolution(res, idx) {
+      state.resolution = res;
+      ['sheetSeg', 'fsSeg'].forEach(prefix => {
+        document.getElementById(prefix + 'Thumb').style.transform = `translateX(${idx * 100}%)`;
+        const btns = document.getElementById(prefix + 'Control').querySelectorAll('.seg-btn');
+        btns.forEach((b, i) => b.classList.toggle('active', i === idx));
+      });
+      renderStreams();
+    }
+
+    function setProvider(prov) {
+      state.provider = prov;
+      renderStreams();
+    }
+
+    function setSearch(val) {
+      state.search = val.trim().toLowerCase();
+      document.getElementById('sheetSearch').value = val;
+      document.getElementById('fsSearch').value = val;
+      renderStreams();
+    }
+
+    function toggleSortMenu(where) {
+      const target = document.getElementById(where + 'SortMenu');
+      const isHidden = target.classList.contains('hidden');
+      hideSortMenus();
+      if (isHidden) target.classList.remove('hidden');
+    }
+
+    function hideSortMenus() {
+      document.getElementById('sheetSortMenu').classList.add('hidden');
+      document.getElementById('fsSortMenu').classList.add('hidden');
+    }
+
+    function setSort(opt) {
+      state.sortBy = opt;
+      document.getElementById('sheetSortLabel').textContent = opt;
+      document.getElementById('fsSortLabel').textContent = opt;
+      hideSortMenus();
+      renderSortMenus();
+      renderStreams();
+    }
+
+    function renderSortMenus() {
+      const html = sortOptions.map((opt, idx) => `
+        <button onclick="setSort('${opt}')" class="w-full px-3.5 py-2.5 text-left text-[13.5px] flex items-center justify-between active:bg-white/10 transition ${state.sortBy === opt ? 'text-[#0A84FF] font-semibold' : 'text-white'}">
+          <span>${opt}</span>
+          ${state.sortBy === opt ? `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+        </button>
+        ${idx < sortOptions.length - 1 ? '<div class="h-[0.5px] bg-white/10 ml-3.5"></div>' : ''}
+      `).join('');
+      document.getElementById('sheetSortMenu').innerHTML = html;
+      document.getElementById('fsSortMenu').innerHTML = html;
+    }
+
+    function getFilteredStreams() {
+      let list = streams.filter(s => {
+        if (state.resolution !== 'All' && s.res !== state.resolution) return false;
+        if (state.provider !== 'All' && s.provider !== state.provider) return false;
+        if (state.search) {
+          const hay = `${s.title} ${s.provider} ${s.res} ${s.codec} ${s.lang} ${s.meta}`.toLowerCase();
+          if (!hay.includes(state.search)) return false;
+        }
+        return true;
+      });
+      if (state.sortBy === 'Resolution') list.sort((a, b) => b.resRank - a.resRank);
+      if (state.sortBy === 'Size') list.sort((a, b) => b.size - a.size);
+      if (state.sortBy === 'Language') list.sort((a, b) => a.lang.localeCompare(b.lang));
+      return list;
+    }
+
+    // =============================================
+    // RENDER STREAMS
+    // =============================================
+    function renderProviderPills() {
+      const html = providerMeta.map(p => {
+        const active = state.provider === p.key;
+        const dot = p.dot ? `<span class="w-2 h-2 rounded-full flex-shrink-0" style="background:${p.dot}"></span>` : '';
+        return `<button onclick="setProvider('${p.key}')" class="px-3 py-1.5 rounded-full text-[12px] font-semibold flex items-center gap-1.5 flex-shrink-0 transition active:scale-95 ${
+          active ? 'bg-white text-black' : 'bg-[#1C1C1E] text-white border border-white/10'
+        }">
+          ${dot}
+          <span>${p.label}</span>
+          <span class="px-1.5 rounded-full text-[10px] ${active ? 'bg-black/10 text-black' : 'bg-white/10 text-[#8E8E93]'}">${p.count}</span>
+        </button>`;
+      }).join('');
+      document.getElementById('sheetProviderPills').innerHTML = html;
+      document.getElementById('fsProviderPills').innerHTML = html;
+    }
+
+    function renderDownloadBtn(id) {
+      const st = state.downloads[id] || 'idle';
+      if (st === 'loading') {
+        return `<div class="w-8 h-8 flex items-center justify-center"><div class="w-4 h-4 rounded-full border-2 border-white/20 border-t-[#0A84FF] animate-spin"></div></div>`;
+      }
+      if (st === 'done') {
+        return `<button onclick="event.stopPropagation(); showToast('Already saved offline')" class="w-8 h-8 rounded-full bg-[#30D158]/20 text-[#30D158] flex items-center justify-center">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>`;
+      }
+      return `<button onclick="event.stopPropagation(); triggerDownload(${id})" class="w-8 h-8 rounded-full hover:bg-white/10 text-[#8E8E93] hover:text-white flex items-center justify-center active:scale-90 transition">
+        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+      </button>`;
+    }
+
+    function streamRowHtml(s) {
+      const selected = s.id === state.selectedStreamId;
+      const iconHtml = selected
+        ? `<div class="w-8 h-8 rounded-full bg-[#0A84FF] text-white flex items-center justify-center flex-shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+           </div>`
+        : `<div class="w-8 h-8 rounded-full bg-[#2C2C2E] text-white/90 flex items-center justify-center flex-shrink-0">
+            <svg class="w-3 h-3 fill-current ml-0.5" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg>
+           </div>`;
+
+      return `<div onclick="selectStream(${s.id})" class="px-3.5 py-3 flex items-center gap-3 active:bg-white/5 transition cursor-pointer">
+        ${iconHtml}
+        <div class="flex-1 min-w-0">
+          <div class="text-[14.5px] font-semibold text-white truncate">${s.title}</div>
+          <div class="text-[12px] text-[#8E8E93] truncate mt-0.5">${s.provider} · ${s.res} · ${s.codec} · ${s.lang}</div>
+        </div>
+        <span class="px-2 py-0.5 rounded-md bg-white/10 text-[10.5px] font-semibold text-white/90 flex-shrink-0">${s.res}</span>
+        ${renderDownloadBtn(s.id)}
+      </div>`;
+    }
+
+    function renderStreams() {
+      renderProviderPills();
+      const filtered = getFilteredStreams();
+      document.getElementById('sheetMeta').textContent = `Dune: Part Two · ${filtered.length} stream${filtered.length === 1 ? '' : 's'}`;
+
+      // Sheet List
+      if (!filtered.length) {
+        document.getElementById('sheetStreamList').innerHTML = `<div class="p-6 text-center text-[13px] text-[#8E8E93]">No streams match your filter.</div>`;
+      } else {
+        document.getElementById('sheetStreamList').innerHTML = filtered.map((s, i) =>
+          `${streamRowHtml(s)}${i < filtered.length - 1 ? '<div class="ios-divider-icon"></div>' : ''}`
+        ).join('');
+      }
+
+      // Full-Screen Selected Card + Remaining List
+      const selected = streams.find(s => s.id === state.selectedStreamId) || streams[0];
+      document.getElementById('fsPlayingBadge').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#0A84FF]"></span>Playing · ${selected.res}`;
+      document.getElementById('fsSelectedCard').innerHTML = `
+        <div class="stream-selected-card p-3.5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center flex-shrink-0 shadow">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-[15.5px] font-bold text-white truncate">${selected.title}</div>
+                <div class="text-[12.5px] text-[#0A84FF] font-medium mt-0.5">${selected.provider}</div>
+              </div>
+            </div>
+            ${renderDownloadBtn(selected.id)}
+          </div>
+          <div class="flex items-center flex-wrap gap-1.5 mt-3">
+            <span class="px-2.5 py-1 rounded-full bg-[#0A84FF]/20 border border-[#0A84FF]/40 text-[#60A5FA] text-[11px] font-semibold inline-flex items-center gap-1">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              ${selected.res}
+            </span>
+            <span class="px-2.5 py-1 rounded-full bg-white/10 text-white/90 text-[11px] font-semibold">${selected.codec}</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/10 text-white/90 text-[11px] font-semibold">${selected.lang}</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/5 text-[#8E8E93] text-[11px] font-semibold">${selected.meta}</span>
+          </div>
+        </div>
+      `;
+
+      const remaining = filtered.filter(s => s.id !== selected.id);
+      if (!remaining.length) {
+        document.getElementById('fsStreamList').innerHTML = `<div class="p-5 text-center text-[13px] text-[#8E8E93]">No other streams in this filter.</div>`;
+      } else {
+        document.getElementById('fsStreamList').innerHTML = remaining.map((s, i) =>
+          `${streamRowHtml(s)}${i < remaining.length - 1 ? '<div class="ios-divider-icon"></div>' : ''}`
+        ).join('');
+      }
+    }
+
+    function selectStream(id) {
+      state.selectedStreamId = id;
+      const s = streams.find(x => x.id === id);
+      renderStreams();
+      showToast(`Selected ${s.res} · ${s.lang}`);
+    }
+
+    function triggerDownload(id) {
+      state.downloads[id] = 'loading';
+      renderStreams();
+      showToast('Downloading stream...');
+      setTimeout(() => {
+        state.downloads[id] = 'done';
+        renderStreams();
+        showToast('Download complete');
+      }, 1200);
+    }
+
+    function refreshSources(btn) {
+      const svg = btn.querySelector('svg');
+      svg.classList.remove('spin-once');
+      void svg.offsetWidth;
+      svg.classList.add('spin-once');
+      showToast('Sources refreshed');
+    }
+
+    // =============================================
+    // VIEW 3: GENRES LIST
+    // =============================================
+    function renderGenres() {
+      document.getElementById('genresList').innerHTML = genresList.map((g, i) => {
+        const active = g === state.genre;
+        return `<button onclick="selectGenre('${g}')" class="w-full px-4 py-3.5 flex items-center justify-between active:bg-white/5 transition">
+          <span class="text-[16px] ${active ? 'text-[#0A84FF] font-semibold' : 'text-white'}">${g}</span>
+          ${active ? `<svg class="w-4 h-4 text-[#0A84FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+        </button>${i < genresList.length - 1 ? '<div class="ios-divider"></div>' : ''}`;
+      }).join('');
+    }
+
+    function selectGenre(g) {
+      state.genre = g;
+      renderGenres();
+    }
+
+    // =============================================
+    // VIEW 4: SUBTITLE SETTINGS & LIVE PREVIEW
+    // =============================================
+    function updateSubtitlePreview() {
+      const el = document.getElementById('liveSubText');
+      const sp = spacingOptions[state.subSpacingIdx];
+      const edge = edgeOptions[state.edgeIdx];
+
+      el.style.fontSize = `${Math.round(15 * (state.subSize / 100))}px`;
+      el.style.opacity = `${state.subOpacity / 100}`;
+      el.style.letterSpacing = sp.letter;
+      el.style.textAlign = sp.align;
+      el.style.background = `rgba(0, 0, 0, ${state.bgOpacity / 100})`;
+
+      // Edge + Shadow
+      let shadow = 'none';
+      if (edge === 'Outline') {
+        const w = Math.max(1, Math.round(state.outlineWidth / 35));
+        shadow = `0 0 ${w}px rgba(0,0,0,${state.outlineOpacity/100}), ${w}px ${w}px 0 rgba(0,0,0,${state.outlineOpacity/100}), -${w}px -${w}px 0 rgba(0,0,0,${state.outlineOpacity/100})`;
+      } else if (edge === 'Drop Shadow') {
+        shadow = `0 2px 6px rgba(0,0,0,0.95)`;
+      }
+      if (state.shadowOn) {
+        shadow = shadow === 'none' ? '0 3px 10px rgba(0,0,0,0.95)' : `${shadow}, 0 4px 12px rgba(0,0,0,0.95)`;
+      }
+      el.style.textShadow = shadow;
+
+      // Update trailing labels
+      document.getElementById('valSizeOpacity').textContent = `${state.subSize}% · ${state.subOpacity}%`;
+      document.getElementById('valSpacing').textContent = sp.label;
+      document.getElementById('valEdgeStyle').textContent = edge;
+      document.getElementById('valOutline').textContent = `${state.outlineWidth}% · ${state.outlineOpacity}%`;
+      document.getElementById('valShadow').textContent = state.shadowOn ? 'On' : 'Off';
+      document.getElementById('valBgBox').textContent = `Each line · ${state.bgOpacity}%`;
+    }
+
+    function cycleSpacingAlignment() {
+      state.subSpacingIdx = (state.subSpacingIdx + 1) % spacingOptions.length;
+      updateSubtitlePreview();
+    }
+
+    function cycleEdgeStyle() {
+      state.edgeIdx = (state.edgeIdx + 1) % edgeOptions.length;
+      updateSubtitlePreview();
+    }
+
+    function toggleShadow() {
+      state.shadowOn = !state.shadowOn;
+      updateSubtitlePreview();
+    }
+
+    function openSubEditor(type) {
+      document.getElementById('subMainList').classList.add('hidden');
+      document.getElementById('subSliderView').classList.remove('hidden');
+      document.getElementById('subBackBtn').classList.remove('hidden');
+      document.getElementById('subHeaderTitle').classList.add('hidden');
+
+      const box = document.getElementById('subSliderControls');
+      if (type === 'sizeOpacity') {
+        box.innerHTML = `
+          <div>
+            <div class="flex justify-between text-[14px] mb-2"><span>Text Size</span><span id="lblS" class="text-[#0A84FF] font-semibold">${state.subSize}%</span></div>
+            <input type="range" min="75" max="150" value="${state.subSize}" class="ios-slider" oninput="state.subSize=Number(this.value); document.getElementById('lblS').textContent=this.value+'%'; updateSubtitlePreview()"/>
+          </div>
+          <div class="h-[0.5px] bg-white/10"></div>
+          <div>
+            <div class="flex justify-between text-[14px] mb-2"><span>Text Opacity</span><span id="lblO" class="text-[#0A84FF] font-semibold">${state.subOpacity}%</span></div>
+            <input type="range" min="30" max="100" value="${state.subOpacity}" class="ios-slider" oninput="state.subOpacity=Number(this.value); document.getElementById('lblO').textContent=this.value+'%'; updateSubtitlePreview()"/>
+          </div>`;
+      } else if (type === 'outline') {
+        box.innerHTML = `
+          <div>
+            <div class="flex justify-between text-[14px] mb-2"><span>Outline Width</span><span id="lblOW" class="text-[#0A84FF] font-semibold">${state.outlineWidth}%</span></div>
+            <input type="range" min="0" max="100" value="${state.outlineWidth}" class="ios-slider" oninput="state.outlineWidth=Number(this.value); document.getElementById('lblOW').textContent=this.value+'%'; updateSubtitlePreview()"/>
+          </div>
+          <div class="h-[0.5px] bg-white/10"></div>
+          <div>
+            <div class="flex justify-between text-[14px] mb-2"><span>Outline Opacity</span><span id="lblOO" class="text-[#0A84FF] font-semibold">${state.outlineOpacity}%</span></div>
+            <input type="range" min="0" max="100" value="${state.outlineOpacity}" class="ios-slider" oninput="state.outlineOpacity=Number(this.value); document.getElementById('lblOO').textContent=this.value+'%'; updateSubtitlePreview()"/>
+          </div>`;
+      } else if (type === 'bgBox') {
+        box.innerHTML = `
+          <div>
+            <div class="flex justify-between text-[14px] mb-2"><span>Background Box Opacity</span><span id="lblBG" class="text-[#0A84FF] font-semibold">${state.bgOpacity}%</span></div>
+            <input type="range" min="0" max="100" value="${state.bgOpacity}" class="ios-slider" oninput="state.bgOpacity=Number(this.value); document.getElementById('lblBG').textContent=this.value+'%'; updateSubtitlePreview()"/>
+          </div>`;
+      }
+    }
+
+    function closeSubEditor() {
+      document.getElementById('subMainList').classList.remove('hidden');
+      document.getElementById('subSliderView').classList.add('hidden');
+      document.getElementById('subBackBtn').classList.add('hidden');
+      document.getElementById('subHeaderTitle').classList.remove('hidden');
+    }
+
+    // Toast
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      t.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        t.classList.remove('opacity-100');
+        t.classList.add('opacity-0');
+      }, 1500);
+    }
+
+    // Init
+    window.onload = function () {
+      renderSortMenus();
+      renderStreams();
+      renderGenres();
+      updateSubtitlePreview();
+    };
+  </script>
+</body>
+</html>
